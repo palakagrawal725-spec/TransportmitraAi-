@@ -7,6 +7,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
@@ -50,6 +51,8 @@
       };
       firebase.initializeApp(firebaseConfig);
       const auth = firebase.auth();
+      const cloudRef = firebase.database().ref('transportMitra/companyData');
+      window.transportCloudRef = cloudRef;
       const ADMIN_EMAIL = "saurabhrgss1995@gmail.com";
       const loginGate = () => document.getElementById('login-gate');
       const loginMessage = (m) => { document.getElementById('login-message').textContent = m; };
@@ -76,8 +79,9 @@
         } catch (e) { loginMessage('लॉगिन असफल: ' + (e.message || e.code)); }
       }
       auth.onAuthStateChanged(user => {
-        if (user && (user.email || '').toLowerCase() === ADMIN_EMAIL) loginGate().style.display = 'none';
-        else loginGate().style.display = 'flex';
+        const allowed = !!(user && (user.email || '').toLowerCase() === ADMIN_EMAIL);
+        loginGate().style.display = allowed ? 'none' : 'flex';
+        window.dispatchEvent(new CustomEvent('transport-auth-state', { detail: { allowed } }));
       });
       document.getElementById('sign-out-login').addEventListener('click', () => auth.signOut());
       completeEmailLinkSignIn();
@@ -111,7 +115,7 @@
                 </button>
                 <button type="button" onclick="openResetMenu()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1 transition">
                     <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
-                    <span class="hidden sm:inline">सैंपल रीसेट</span>
+                    <span class="hidden sm:inline">सारा डेटा साफ करें</span>
                 </button>
             </div>
         </div>
@@ -646,54 +650,57 @@
             d.setDate(d.getDate() + offsetDays);
             return d.toISOString().split('T')[0];
         }
-        function createSampleData() {
-            const curMonth = getTodayISO().slice(0, 7);
-            return {
-                vehicles: [
-                    { id: 'v1', number: 'UP 80 AT 4521', owner: 'राजेश अग्रवाल', driverName: 'रमेश कुमार', phone: '9876543210', fitness: getTodayISO(12), insurance: getTodayISO(180) },
-                    { id: 'v2', number: 'UP 80 BT 8890', owner: 'राजेश अग्रवाल', driverName: 'सुरेश यादव', phone: '9123456789', fitness: getTodayISO(140), insurance: getTodayISO(20) },
-                    { id: 'v3', number: 'RJ 11 GA 3312', owner: 'महेश अग्रवाल', driverName: 'विनोद सिंह', phone: '9812345678', fitness: getTodayISO(-5), insurance: getTodayISO(95) }
-                ],
-                drivers: [
-                    { id: 'd1', name: 'रमेश कुमार', phone: '9876543210', salary: 16000, vehicle: 'UP 80 AT 4521' },
-                    { id: 'd2', name: 'सुरेश यादव', phone: '9123456789', salary: 15000, vehicle: 'UP 80 BT 8890' },
-                    { id: 'd3', name: 'विनोद सिंह', phone: '9812345678', salary: 17000, vehicle: 'RJ 11 GA 3312' }
-                ],
-                driverPayments: [
-                    { id: 'dp1', date: `${curMonth}-05`, driverId: 'd1', type: 'एडवांस', amount: 5000, note: 'UPI से भेजा' },
-                    { id: 'dp2', date: `${curMonth}-10`, driverId: 'd2', type: 'एडवांस', amount: 4000, note: 'कैश दिया' },
-                    { id: 'dp3', date: `${curMonth}-12`, driverId: 'd3', type: 'वेतन भुगतान', amount: 12000, note: 'बैंक ट्रांसफर' }
-                ],
-                trips: [
-                    { id: 't1', date: `${curMonth}-02`, vehicle: 'UP 80 AT 4521', driver: 'रमेश कुमार', party: 'शर्मा कंस्ट्रक्शन', material: '20mm VSI गिट्टी', from: 'धौलपुर', to: 'आगरा', freight: 24000, advance: 8000 },
-                    { id: 't2', date: `${curMonth}-06`, vehicle: 'UP 80 BT 8890', driver: 'सुरेश यादव', party: 'वर्मा बिल्डर्स', material: 'चंबल रेत / सैंड', from: 'भरतपुर', to: 'आगरा', freight: 18500, advance: 18500 },
-                    { id: 't3', date: `${curMonth}-11`, vehicle: 'RJ 11 GA 3312', driver: 'विनोद सिंह', party: 'गुप्ता इन्फ्रा', material: '10mm VSI गिट्टी', from: 'धौलपुर', to: 'जयपुर', freight: 32000, advance: 10000 },
-                    { id: 't4', date: `${curMonth}-15`, vehicle: 'UP 80 AT 4521', driver: 'रमेश कुमार', party: 'शर्मा कंस्ट्रक्शन', material: 'स्टोन डस्ट', from: 'सोरों', to: 'आगरा', freight: 15000, advance: 5000 },
-                    { id: 't5', date: `${curMonth}-19`, vehicle: 'UP 80 BT 8890', driver: 'सुरेश यादव', party: 'गुप्ता इन्फ्रा', material: '20mm VSI गिट्टी', from: 'आगरा', to: 'भरतपुर', freight: 16500, advance: 6500 }
-                ],
-                expenses: [
-                    { id: 'e1', date: `${curMonth}-02`, vehicle: 'UP 80 AT 4521', category: 'डीजल', amount: 6500, mode: 'बैंक/कार्ड', note: 'सिकंदरा पेट्रोल पंप' },
-                    { id: 'e2', date: `${curMonth}-03`, vehicle: 'UP 80 AT 4521', category: 'टोल', amount: 850, mode: 'UPI', note: 'आगरा-धौलपुर टोल' },
-                    { id: 'e3', date: `${curMonth}-06`, vehicle: 'UP 80 BT 8890', category: 'डीजल', amount: 5200, mode: 'कैश', note: 'भरतपुर हाईवे' },
-                    { id: 'e4', date: `${curMonth}-11`, vehicle: 'RJ 11 GA 3312', category: 'मरम्मत', amount: 4200, mode: 'कैश', note: 'टायर पंचर व सर्विस' },
-                    { id: 'e5', date: `${curMonth}-15`, vehicle: 'UP 80 AT 4521', category: 'ड्राइवर खर्च', amount: 1200, mode: 'कैश', note: 'रास्ता खाना-खर्च' },
-                    { id: 'e6', date: `${curMonth}-19`, vehicle: 'UP 80 BT 8890', category: 'डीजल', amount: 4800, mode: 'UPI', note: 'फतेहपुर सीकरी पंप' }
-                ],
-                payments: [
-                    { id: 'p1', date: `${curMonth}-10`, party: 'शर्मा कंस्ट्रक्शन', amount: 10000, mode: 'UPI', note: 'GPay प्राप्त' },
-                    { id: 'p2', date: `${curMonth}-18`, party: 'गुप्ता इन्फ्रा', amount: 12000, mode: 'बैंक ट्रांसफर', note: 'NEFT UTR 9921' }
-                ]
-            };
+        function emptyDB() {
+            return { vehicles: [], drivers: [], driverPayments: [], trips: [], expenses: [], payments: [] };
         }
-        let db = loadDB();
-        function loadDB() {
-            try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
-            return createSampleData();
+        // पुराने Gemini demo/sample records को इस नए सिस्टम में इस्तेमाल नहीं किया जाएगा।
+        try { localStorage.removeItem(STORAGE_KEY); } catch (e) {}
+        let db = emptyDB();
+        let cloudReady = false;
+        let cloudWriteInProgress = false;
+        function normalizeDB(data) {
+            const clean = emptyDB();
+            if (!data || typeof data !== 'object') return clean;
+            Object.keys(clean).forEach(k => clean[k] = Array.isArray(data[k]) ? data[k] : []);
+            return clean;
         }
         function saveDB() {
+            if (!cloudReady || !window.transportCloudRef) {
+                showToast('Cloud Sync तैयार नहीं है। इंटरनेट/Login जाँचें।');
+                return;
+            }
             try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
             refreshAll();
+            cloudWriteInProgress = true;
+            window.transportCloudRef.set(db)
+              .then(() => { cloudWriteInProgress = false; showToast('डेटा ऑनलाइन सेव हो गया!'); })
+              .catch(err => { cloudWriteInProgress = false; showToast('Firebase सेव नहीं हुआ: ' + (err.message || err.code)); });
         }
+        window.addEventListener('transport-auth-state', async (event) => {
+            const allowed = !!(event.detail && event.detail.allowed);
+            cloudReady = false;
+            if (!allowed || !window.transportCloudRef) return;
+            try {
+                window.transportCloudRef.off();
+                window.transportCloudRef.on('value', async snapshot => {
+                    if (!snapshot.exists()) {
+                        const blank = emptyDB();
+                        try { await window.transportCloudRef.set(blank); } catch (err) { showToast('Database Rules की अनुमति नहीं है: ' + (err.message || err.code)); return; }
+                        db = blank;
+                    } else {
+                        db = normalizeDB(snapshot.val());
+                    }
+                    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+                    cloudReady = true;
+                    refreshAll();
+                    const status = document.getElementById('toast-msg');
+                    if (status) { status.textContent = 'Firebase से डेटा Sync हो गया'; document.getElementById('toast').classList.remove('hidden'); setTimeout(() => document.getElementById('toast').classList.add('hidden'), 1800); }
+                }, err => {
+                    cloudReady = false;
+                    showToast('Firebase Database Error: ' + (err.message || err.code));
+                });
+            } catch (err) { showToast('Cloud Sync शुरू नहीं हुआ: ' + (err.message || err.code)); }
+        });
         function exportBackupJSON() {
             const payload = { app: 'Transport Mitra AI', storageKey: STORAGE_KEY, exportedAt: new Date().toISOString(), data: db };
             const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
@@ -717,7 +724,7 @@
                         showToast('गलत JSON बैकअप फाइल!');
                         return;
                     }
-                    db = { ...createSampleData(), ...imported };
+                    db = normalizeDB(imported);
                     saveDB();
                     showToast('JSON बैकअप रिस्टोर हो गया!');
                 } catch (err) {
@@ -757,8 +764,11 @@
         function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); confirmAction = null; }
         document.getElementById('confirm-ok-btn').addEventListener('click', () => { if (confirmAction) confirmAction(); closeConfirmModal(); });
         function openResetMenu() {
-            openConfirm('सैंपल डेटा रीसेट करें?', 'क्या आप सभी डेटा को वापस सैंपल डेटा पर रीसेट करना चाहते हैं?', () => {
-                db = createSampleData(); saveDB(); showToast('सैंपल डेटा रीसेट हो गया!');
+            openConfirm('सारा डेटा स्थायी रूप से साफ करें?', 'इससे Firebase के साझा अकाउंट का पूरा रिकॉर्ड खाली हो जाएगा और Laptop/Mobile दोनों पर डेटा हट जाएगा। यह कार्रवाई वापस नहीं होगी।', () => {
+                if (!cloudReady || !window.transportCloudRef) { showToast('पहले Firebase Login और Sync पूरा होने दें।'); return; }
+                db = emptyDB();
+                saveDB();
+                showToast('सभी रिकॉर्ड खाली कर दिए गए।');
             });
         }
         function switchTab(tabId) {
