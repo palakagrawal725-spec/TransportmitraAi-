@@ -1,16 +1,68 @@
 {
-  "name": "ट्रांसपोर्ट मित्र AI",
-  "short_name": "ट्रांसपोर्ट AI",
-  "start_url": "./",
-  "scope": "./",
-  "display": "standalone",
-  "background_color": "#f1f5f9",
-  "theme_color": "#3730a3",
-  "icons": [
-    {
-      "src": "https://cdn-icons-png.flaticon.com/512/854/854894.png",
-      "sizes": "512x512",
-      "type": "image/png"
-    }
-  ]
-}
+
+Copy path
+name
+:
+"ट्रांसपोर्ट मित्र AI"
+
+Copy path
+short_name
+:
+"ट्रांसपोर्ट AI"
+
+Copy path
+start_url
+:
+"./"
+
+Copy path
+scope
+:
+"./"
+
+Copy path
+display
+:
+"standalone"
+
+Copy path
+background_color
+:
+"#f1f5f9"
+
+Copy path
+theme_color
+:
+"#3730a3"
+
+Copy path
+
+icons
+:
+[
+
+Copy path
+
+0
+:
+{
+
+Copy path
+src
+:
+"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='96' fill='%233730a3'/%3E%3Cpath fill='%23ffffff' d='M96 176h224v144H96zm240 48h72l48 56v40H336zm-192 144a32 32 0 1 0 0-64 32 32 0 0 0 0 64zm240 0a32 32 0 1 0 0-64 32 32 0 0 0 0 64z'/%3E%3C/svg%3E"
+
+Copy path
+sizes
+:
+"512x512"
+
+Copy path
+type
+:
+"image/svg+xml"
+
+Copy path
+purpose
+:
+"any"
