@@ -4,8 +4,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>ट्रांसपोर्ट मित्र AI | फ्लीट एवं हिसाब-किताब</title>
-      <link rel="manifest" href="./manifest.json">                                                      
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
@@ -24,6 +25,63 @@
     </style>
 </head>
 <body class="text-slate-800 pb-20 md:pb-8">
+
+
+    <div id="login-gate" class="fixed inset-0 z-[100] bg-slate-950/90 flex items-center justify-center p-4">
+      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+        <div class="text-center"><div class="text-4xl mb-2">🚚</div><h2 class="text-2xl font-extrabold text-slate-900">Transport Mitra AI</h2><p class="text-sm text-slate-500 mt-1">पासवर्ड के बिना सुरक्षित लॉगिन</p></div>
+        <div id="login-message" class="text-sm text-slate-600" role="status">अपना अधिकृत Gmail दर्ज करें। आपके ईमेल पर सुरक्षित लॉगिन लिंक आएगा।</div>
+        <input id="login-email" type="email" autocomplete="email" placeholder="आपका Gmail address" class="w-full border rounded-xl px-4 py-3" />
+        <button id="send-login-link" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl py-3">ईमेल पर Login Link भेजें</button>
+        <button id="sign-out-login" class="hidden w-full bg-slate-100 text-slate-700 rounded-xl py-2">Logout</button>
+        <p class="text-xs text-slate-500">लिंक उसी मोबाइल/ब्राउज़र में खोलें जहाँ से आपने लॉगिन शुरू किया था।</p>
+      </div>
+    </div>
+    <script>
+      const firebaseConfig = {
+        apiKey: "AIzaSyBhm1162yVwW31XrBnX9bWDpcgHljTvddE",
+        authDomain: "transport-mitra-online.firebaseapp.com",
+        databaseURL: "https://transport-mitra-online-default-rtdb.asia-southeast1.firebasedatabase.app",
+        projectId: "transport-mitra-online",
+        storageBucket: "transport-mitra-online.firebasestorage.app",
+        messagingSenderId: "426913051987",
+        appId: "1:426913051987:web:3f1e1f7f1b08316a461da6",
+        measurementId: "G-RLWKD2K1LR"
+      };
+      firebase.initializeApp(firebaseConfig);
+      const auth = firebase.auth();
+      const ADMIN_EMAIL = "saurabhrgss1995@gmail.com";
+      const loginGate = () => document.getElementById('login-gate');
+      const loginMessage = (m) => { document.getElementById('login-message').textContent = m; };
+      const emailActionSettings = { url: window.location.href.split('?')[0], handleCodeInApp: true };
+      document.getElementById('send-login-link').addEventListener('click', async () => {
+        const email = document.getElementById('login-email').value.trim().toLowerCase();
+        if (email !== ADMIN_EMAIL) { loginMessage('यह ईमेल अभी Admin के रूप में अधिकृत नहीं है।'); return; }
+        try {
+          await auth.sendSignInLinkToEmail(email, emailActionSettings);
+          window.localStorage.setItem('transportMitraEmailForSignIn', email);
+          loginMessage('लॉगिन लिंक भेज दिया गया है। अपना Gmail Inbox खोलें और लिंक पर क्लिक करें।');
+        } catch (e) { loginMessage('लिंक नहीं भेजा जा सका: ' + (e.message || e.code)); }
+      });
+      async function completeEmailLinkSignIn() {
+        if (!auth.isSignInWithEmailLink(window.location.href)) return;
+        let email = window.localStorage.getItem('transportMitraEmailForSignIn');
+        if (!email) email = window.prompt('सुरक्षा के लिए वही Gmail दर्ज करें जिस पर लिंक आया है:');
+        if (!email) { loginMessage('लॉगिन पूरा करने के लिए ईमेल जरूरी है।'); return; }
+        try {
+          const result = await auth.signInWithEmailLink(email.trim().toLowerCase(), window.location.href);
+          window.localStorage.removeItem('transportMitraEmailForSignIn');
+          if ((result.user.email || '').toLowerCase() !== ADMIN_EMAIL) { await auth.signOut(); loginMessage('यह ईमेल अधिकृत नहीं है।'); return; }
+          history.replaceState({}, document.title, window.location.pathname);
+        } catch (e) { loginMessage('लॉगिन असफल: ' + (e.message || e.code)); }
+      }
+      auth.onAuthStateChanged(user => {
+        if (user && (user.email || '').toLowerCase() === ADMIN_EMAIL) loginGate().style.display = 'none';
+        else loginGate().style.display = 'flex';
+      });
+      document.getElementById('sign-out-login').addEventListener('click', () => auth.signOut());
+      completeEmailLinkSignIn();
+    </script>
 
     <header class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-blue-600 text-white shadow-lg sticky top-0 z-40 no-print">
         <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
@@ -863,12 +921,6 @@
             switchTab('vehicles'); lucide.createIcons();
         });
     </script>
-    if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
-    });
-  }
-</script>
 </body>
 </html>
 ```[cite: 3]
