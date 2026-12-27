@@ -1,0 +1,867 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ट्रांसपोर्ट मित्र AI | फ्लीट एवं हिसाब-किताब</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #ffffff !important; }
+            .print-area { display: block !important; box-shadow: none !important; border: none !important; }
+        }
+    </style>
+</head>
+<body class="text-slate-800 pb-20 md:pb-8">
+
+    <header class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-blue-600 text-white shadow-lg sticky top-0 z-40 no-print">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="switchTab('vehicles')">
+                <div class="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
+                    <i data-lucide="truck" class="w-6 h-6 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-extrabold text-lg sm:text-xl leading-tight tracking-tight">ट्रांसपोर्ट मित्र AI</h1>
+                    <p class="text-[11px] sm:text-xs text-blue-100">स्मार्ट ट्रांसपोर्ट एवं हिसाब-किताब</p>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="exportBackupJSON()" class="bg-emerald-400 hover:bg-emerald-300 text-slate-950 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1 shadow-sm transition">
+                    <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                    <span>JSON बैकअप</span>
+                </button>
+                <button type="button" onclick="document.getElementById('import-json-file').click()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1 transition">
+                    <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+                    <span>JSON रिस्टोर</span>
+                </button>
+                <input type="file" id="import-json-file" accept=".json,application/json" class="hidden" onchange="importBackupJSON(event)">
+                <button type="button" onclick="switchTab('ai')" class="bg-amber-400 hover:bg-amber-300 text-slate-900 text-xs font-bold px-3 py-1.5 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">AI असिस्टेंट</span>
+                    <span class="sm:hidden">AI</span>
+                </button>
+                <button type="button" onclick="openResetMenu()" class="bg-white/15 hover:bg-white/25 text-white text-xs font-semibold px-3 py-1.5 rounded-xl flex items-center gap-1 transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span class="hidden sm:inline">सैंपल रीसेट</span>
+                </button>
+            </div>
+        </div>
+
+        <nav class="max-w-6xl mx-auto px-4 overflow-x-auto no-scrollbar border-t border-white/10">
+            <div class="flex gap-1 py-1.5 min-w-max">
+                <button onclick="switchTab('vehicles')" id="tab-btn-vehicles" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="truck" class="w-4 h-4"></i> गाड़ी का रिकॉर्ड
+                </button>
+                <button onclick="switchTab('trips')" id="tab-btn-trips" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="map-pin" class="w-4 h-4"></i> ट्रिप का हिसाब
+                </button>
+                <button onclick="switchTab('expenses')" id="tab-btn-expenses" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="fuel" class="w-4 h-4"></i> खर्च का हिसाब
+                </button>
+                <button onclick="switchTab('billing')" id="tab-btn-billing" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="receipt" class="w-4 h-4"></i> बिल और पेमेंट
+                </button>
+                <button onclick="switchTab('drivers')" id="tab-btn-drivers" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="users" class="w-4 h-4"></i> ड्राइवर का हिसाब
+                </button>
+                <button onclick="switchTab('reports')" id="tab-btn-reports" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="bar-chart-3" class="w-4 h-4"></i> मुनाफा रिपोर्ट
+                </button>
+                <button onclick="switchTab('ai')" id="tab-btn-ai" class="nav-tab px-3.5 py-2 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition">
+                    <i data-lucide="bot" class="w-4 h-4"></i> AI असिस्टेंट
+                </button>
+            </div>
+        </nav>
+    </header>
+
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 hidden bg-slate-900 text-white px-5 py-2.5 rounded-full shadow-2xl text-sm font-medium flex items-center gap-2 no-print">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toast-msg">सहेजा गया!</span>
+    </div>
+
+    <main class="max-w-6xl mx-auto px-4 py-5">
+        <div id="global-kpi" class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-5 no-print">
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+                <p class="text-[11px] font-semibold text-slate-500">कुल भाड़ा (कमाई)</p>
+                <p id="kpi-income" class="text-lg sm:text-xl font-extrabold text-indigo-700 mt-0.5">₹0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+                <p class="text-[11px] font-semibold text-slate-500">कुल खर्च</p>
+                <p id="kpi-expense" class="text-lg sm:text-xl font-extrabold text-orange-600 mt-0.5">₹0</p>
+            </div>
+            <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-slate-100">
+                <p class="text-[11px] font-semibold text-slate-500">पार्टी पर बकाया</p>
+                <p id="kpi-due" class="text-lg sm:text-xl font-extrabold text-rose-600 mt-0.5">₹0</p>
+            </div>
+            <div class="bg-gradient-to-br from-emerald-600 to-teal-700 text-white rounded-2xl p-3.5 shadow-sm">
+                <p class="text-[11px] font-semibold text-emerald-100">शुद्ध मुनाफा (P&L)</p>
+                <p id="kpi-profit" class="text-lg sm:text-xl font-extrabold mt-0.5">₹0</p>
+            </div>
+        </div>
+
+        <section id="section-vehicles" class="app-section space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">1. गाड़ी का रिकॉर्ड</h2>
+                    <p class="text-xs text-slate-500">गाड़ी नंबर, मालिक, ड्राइवर, फिटनेस और बीमा अलर्ट</p>
+                </div>
+                <span id="vehicle-alert-badge" class="hidden text-xs font-bold bg-rose-100 text-rose-700 px-3 py-1 rounded-full"></span>
+            </div>
+
+            <form id="vehicle-form" onsubmit="saveVehicle(event)" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-4">
+                <input type="hidden" id="veh-id">
+                <h3 id="veh-form-title" class="font-bold text-slate-800 border-b pb-2">नई गाड़ी जोड़ें</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">गाड़ी नंबर *</label>
+                        <input type="text" id="veh-number" required placeholder="जैसे: UP 80 AT 4521" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm uppercase">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">मालिक का नाम *</label>
+                        <input type="text" id="veh-owner" required placeholder="जैसे: राजेश अग्रवाल" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">असाइन ड्राइवर</label>
+                        <select id="veh-driver" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white focus:ring-2 focus:ring-indigo-500 outline-none text-sm"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">मोबाइल नंबर *</label>
+                        <input type="tel" id="veh-phone" required placeholder="10 अंकों का नंबर" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">फिटनेस समाप्ति तारीख *</label>
+                        <input type="date" id="veh-fitness" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">बीमा (Insurance) समाप्ति तारीख *</label>
+                        <input type="date" id="veh-insurance" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" id="veh-submit-btn" class="bg-indigo-700 hover:bg-indigo-800 text-white font-semibold px-5 py-2.5 rounded-xl text-sm shadow-sm transition">गाड़ी सेव करें</button>
+                    <button type="button" id="veh-cancel-btn" onclick="resetVehicleForm()" class="hidden bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-sm transition">रद्द करें</button>
+                </div>
+            </form>
+
+            <div id="vehicles-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+        </section>
+
+        <section id="section-trips" class="app-section hidden space-y-5">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900">2. ट्रिप का हिसाब</h2>
+                <p class="text-xs text-slate-500">पार्टी, माल, रूट, कुल भाड़ा, एडवांस और बकाया रकम</p>
+            </div>
+            <form id="trip-form" onsubmit="saveTrip(event)" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-4">
+                <input type="hidden" id="trip-id">
+                <h3 id="trip-form-title" class="font-bold text-slate-800 border-b pb-2">नई ट्रिप जोड़ें</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">तारीख *</label>
+                        <input type="date" id="trip-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">गाड़ी नंबर *</label>
+                        <select id="trip-vehicle" required onchange="syncTripDriver()" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">ड्राइवर</label>
+                        <input type="text" id="trip-driver" placeholder="ड्राइवर का नाम" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">पार्टी का नाम *</label>
+                        <input type="text" id="trip-party" required placeholder="जैसे: शर्मा कंस्ट्रक्शन" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">माल (Material) *</label>
+                        <input type="text" id="trip-material" required list="materials-list" placeholder="जैसे: 10mm VSI, रेत" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                        <datalist id="materials-list">
+                            <option value="10mm VSI गिट्टी">
+                            <option value="20mm VSI गिट्टी">
+                            <option value="चंबल रेत / सैंड">
+                            <option value="स्टोन डस्ट">
+                            <option value="सीमेंट बोरी">
+                        </datalist>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">कहाँ से *</label>
+                            <input type="text" id="trip-from" required placeholder="धौलपुर" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">कहाँ तक *</label>
+                            <input type="text" id="trip-to" required placeholder="आगरा" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">कुल भाड़ा (₹) *</label>
+                        <input type="number" id="trip-freight" required min="0" oninput="updateTripBalancePreview()" placeholder="जैसे: 18000" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">एडवांस प्राप्त (₹)</label>
+                        <input type="number" id="trip-advance" min="0" value="0" oninput="updateTripBalancePreview()" placeholder="जैसे: 5000" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                    </div>
+                    <div class="bg-indigo-50 border border-indigo-100 rounded-xl px-4 py-2 flex flex-col justify-center">
+                        <span class="text-[11px] font-semibold text-indigo-700">ऑटो-कैलकुलेटेड बाकी रकम</span>
+                        <span id="trip-balance-preview" class="text-lg font-extrabold text-indigo-900">₹0</span>
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" id="trip-submit-btn" class="bg-indigo-700 hover:bg-indigo-800 text-white font-semibold px-5 py-2.5 rounded-xl text-sm shadow-sm transition">ट्रिप सेव करें</button>
+                    <button type="button" id="trip-cancel-btn" onclick="resetTripForm()" class="hidden bg-slate-100 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-sm">रद्द करें</button>
+                </div>
+            </form>
+            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <input type="text" id="trip-filter-search" oninput="renderTrips()" placeholder="पार्टी, माल या रूट खोजें..." class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+                <select id="trip-filter-vehicle" onchange="renderTrips()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none"><option value="all">सभी गाड़ियाँ</option></select>
+                <input type="month" id="trip-filter-month" onchange="renderTrips()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+            </div>
+            <div id="trips-list" class="space-y-3"></div>
+        </section>
+
+        <section id="section-expenses" class="app-section hidden space-y-5">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900">3. खर्च का हिसाब</h2>
+                <p class="text-xs text-slate-500">डीजल, टोल, ड्राइवर खर्च, मरम्मत और अन्य खर्च</p>
+            </div>
+            <div id="expense-category-cards" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3"></div>
+            <form id="expense-form" onsubmit="saveExpense(event)" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-4">
+                <input type="hidden" id="exp-id">
+                <h3 id="exp-form-title" class="font-bold text-slate-800 border-b pb-2">नया खर्च जोड़ें</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">तारीख *</label>
+                        <input type="date" id="exp-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">गाड़ी नंबर *</label>
+                        <select id="exp-vehicle" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">खर्च का प्रकार *</label>
+                        <select id="exp-category" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none">
+                            <option value="डीजल">डीजल</option>
+                            <option value="टोल">टोल</option>
+                            <option value="ड्राइवर खर्च">ड्राइवर खर्च</option>
+                            <option value="मरम्मत">मरम्मत</option>
+                            <option value="अन्य खर्च">अन्य खर्च</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">रकम (₹) *</label>
+                        <input type="number" id="exp-amount" required min="1" placeholder="जैसे: 4500" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">पेमेंट मोड *</label>
+                        <select id="exp-mode" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none">
+                            <option value="कैश">कैश</option>
+                            <option value="UPI">UPI</option>
+                            <option value="बैंक/कार्ड">बैंक/कार्ड</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">विवरण / नोट्स</label>
+                        <input type="text" id="exp-note" placeholder="जैसे: सिकंदरा पेट्रोल पंप" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                    </div>
+                </div>
+                <div class="flex gap-2">
+                    <button type="submit" id="exp-submit-btn" class="bg-orange-600 hover:bg-orange-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm shadow-sm transition">खर्च सेव करें</button>
+                    <button type="button" id="exp-cancel-btn" onclick="resetExpenseForm()" class="hidden bg-slate-100 text-slate-700 font-semibold px-4 py-2.5 rounded-xl text-sm">रद्द करें</button>
+                </div>
+            </form>
+            <div class="bg-white p-3.5 rounded-2xl shadow-sm border border-slate-100 grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <select id="exp-filter-vehicle" onchange="renderExpenses()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none"><option value="all">सभी गाड़ियाँ</option></select>
+                <select id="exp-filter-category" onchange="renderExpenses()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none">
+                    <option value="all">सभी प्रकार</option>
+                    <option value="डीजल">डीजल</option>
+                    <option value="टोल">टोल</option>
+                    <option value="ड्राइवर खर्च">ड्राइवर खर्च</option>
+                    <option value="मरम्मत">मरम्मत</option>
+                    <option value="अन्य खर्च">अन्य खर्च</option>
+                </select>
+                <input type="month" id="exp-filter-month" onchange="renderExpenses()" class="px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+            </div>
+            <div id="expenses-list" class="space-y-3"></div>
+        </section>
+
+        <section id="section-billing" class="app-section hidden space-y-5">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900">4. बिल और पेमेंट</h2>
+                <p class="text-xs text-slate-500">पार्टीवार हिसाब, पेमेंट प्राप्ति और प्रिंटेबल ट्रांसपोर्ट बिल</p>
+            </div>
+            <form id="payment-form" onsubmit="savePayment(event)" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-4">
+                <h3 class="font-bold text-slate-800 border-b pb-2">नई पेमेंट प्राप्ति दर्ज करें</h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">तारीख *</label>
+                        <input type="date" id="pay-date" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">पार्टी का नाम *</label>
+                        <select id="pay-party" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">प्राप्त रकम (₹) *</label>
+                        <input type="number" id="pay-amount" required min="1" placeholder="जैसे: 10000" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">पेमेंट मोड *</label>
+                        <select id="pay-mode" required class="w-full px-3 py-2.5 rounded-xl border border-slate-200 bg-white text-sm outline-none">
+                            <option value="बैंक ट्रांसफर">बैंक ट्रांसफर</option>
+                            <option value="UPI">UPI</option>
+                            <option value="कैश">कैश</option>
+                            <option value="चेक">चेक</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-600 mb-1">नोट</label>
+                        <input type="text" id="pay-note" placeholder="UTR / रेफरेंस" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 text-sm outline-none">
+                    </div>
+                </div>
+                <button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold px-5 py-2.5 rounded-xl text-sm shadow-sm transition">पेमेंट दर्ज करें</button>
+            </form>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="px-4 py-3 bg-slate-50 border-b"><h3 class="font-bold text-slate-800 text-sm">पार्टीवार हिसाब-किताब</h3></div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                <th class="p-3 font-semibold">पार्टी का नाम</th>
+                                <th class="p-3 font-semibold text-right">ट्रिप्स</th>
+                                <th class="p-3 font-semibold text-right">कुल भाड़ा</th>
+                                <th class="p-3 font-semibold text-right">कुल प्राप्त</th>
+                                <th class="p-3 font-semibold text-right">कुल बकाया</th>
+                                <th class="p-3 font-semibold text-center">कार्रवाई</th>
+                            </tr>
+                        </thead>
+                        <tbody id="party-ledger-table" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-4">
+                <h3 class="font-bold text-slate-800 text-sm mb-3">पेमेंट प्राप्ति इतिहास</h3>
+                <div id="payments-history" class="space-y-2 text-sm"></div>
+            </div>
+        </section>
+
+        <section id="section-drivers" class="app-section hidden space-y-5">
+            <div>
+                <h2 class="text-xl font-extrabold text-slate-900">5. ड्राइवर का हिसाब</h2>
+                <p class="text-xs text-slate-500">ड्राइवर वेतन, एडवांस और बाकी भुगतान</p>
+            </div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                <form id="driver-form" onsubmit="saveDriver(event)" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-3.5">
+                    <input type="hidden" id="drv-id">
+                    <h3 id="drv-form-title" class="font-bold text-slate-800 border-b pb-2">नया ड्राइवर जोड़ें</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ड्राइवर का नाम *</label>
+                            <input type="text" id="drv-name" required placeholder="जैसे: रमेश कुमार" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">मोबाइल नंबर *</label>
+                            <input type="tel" id="drv-phone" required placeholder="10 अंकों का नंबर" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">मासिक वेतन (₹) *</label>
+                            <input type="number" id="drv-salary" required min="0" placeholder="जैसे: 15000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">गाड़ी नंबर</label>
+                            <select id="drv-vehicle" class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none"></select>
+                        </div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button type="submit" id="drv-submit-btn" class="bg-indigo-700 hover:bg-indigo-800 text-white font-semibold px-4 py-2 rounded-xl text-sm transition">ड्राइवर सेव करें</button>
+                        <button type="button" id="drv-cancel-btn" onclick="resetDriverForm()" class="hidden bg-slate-100 text-slate-700 font-semibold px-4 py-2 rounded-xl text-sm">रद्द करें</button>
+                    </div>
+                </form>
+                <form id="driver-pay-form" onsubmit="saveDriverPayment(event)" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-slate-100 space-y-3.5">
+                    <h3 class="font-bold text-slate-800 border-b pb-2">ड्राइवर एडवांस / वेतन भुगतान</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">तारीख *</label>
+                            <input type="date" id="dp-date" required class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">ड्राइवर चुनें *</label>
+                            <select id="dp-driver" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none"></select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">प्रकार *</label>
+                            <select id="dp-type" required class="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none">
+                                <option value="एडवांस">एडवांस</option>
+                                <option value="वेतन भुगतान">वेतन भुगतान</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">रकम (₹) *</label>
+                            <input type="number" id="dp-amount" required min="1" placeholder="जैसे: 3000" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+                        </div>
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-semibold text-slate-600 mb-1">नोट</label>
+                            <input type="text" id="dp-note" placeholder="जैसे: UPI से भेजा" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm outline-none">
+                        </div>
+                    </div>
+                    <button type="submit" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold px-4 py-2 rounded-xl text-sm transition">भुगतान दर्ज करें</button>
+                </form>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="px-4 py-3 bg-slate-50 border-b"><h3 class="font-bold text-slate-800 text-sm">ड्राइवर वेतन एवं बकाया सारांश</h3></div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                <th class="p-3 font-semibold">ड्राइवर / मोबाइल</th>
+                                <th class="p-3 font-semibold">गाड़ी</th>
+                                <th class="p-3 font-semibold text-right">मासिक वेतन</th>
+                                <th class="p-3 font-semibold text-right">कुल एडवांस/भुगतान</th>
+                                <th class="p-3 font-semibold text-right">बाकी भुगतान</th>
+                                <th class="p-3 font-semibold text-center">कार्रवाई</th>
+                            </tr>
+                        </thead>
+                        <tbody id="driver-summary-table" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="section-reports" class="app-section hidden space-y-5 print-area">
+            <div class="flex flex-wrap items-center justify-between gap-3 no-print">
+                <div>
+                    <h2 class="text-xl font-extrabold text-slate-900">6. मुनाफा रिपोर्ट (P&L)</h2>
+                    <p class="text-xs text-slate-500">हर गाड़ी, हर ट्रिप और पूरे महीने का लाभ-हानि</p>
+                </div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <input type="month" id="report-month" onchange="renderReports()" class="px-3 py-2 rounded-xl border border-slate-200 bg-white text-sm outline-none">
+                    <button onclick="document.getElementById('report-month').value=''; renderReports();" class="bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-semibold px-3 py-2 rounded-xl">सभी महीने</button>
+                    <button onclick="window.print()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                        <i data-lucide="printer" class="w-4 h-4"></i> प्रिंट रिपोर्ट
+                    </button>
+                    <button onclick="exportReportCSV()" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-3.5 py-2 rounded-xl flex items-center gap-1.5">
+                        <i data-lucide="download" class="w-4 h-4"></i> CSV डाउनलोड करें
+                    </button>
+                </div>
+            </div>
+            <div class="hidden print:block text-center border-b pb-3 mb-4">
+                <h1 class="text-2xl font-bold">ट्रांसपोर्ट मित्र AI — मुनाफा एवं हानि रिपोर्ट</h1>
+                <p id="report-print-meta" class="text-sm text-slate-600"></p>
+            </div>
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                    <p class="text-xs text-slate-500 font-semibold">कुल भाड़ा (कमाई)</p>
+                    <p id="rep-income" class="text-xl font-extrabold text-indigo-700 mt-1">₹0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                    <p class="text-xs text-slate-500 font-semibold">कुल खर्च (डीजल/टोल/आदि)</p>
+                    <p id="rep-expense" class="text-xl font-extrabold text-orange-600 mt-1">₹0</p>
+                </div>
+                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
+                    <p class="text-xs text-slate-500 font-semibold">कुल ड्राइवर भुगतान</p>
+                    <p id="rep-driver-pay" class="text-xl font-extrabold text-purple-600 mt-1">₹0</p>
+                </div>
+                <div class="bg-emerald-50 rounded-2xl p-4 shadow-sm border border-emerald-200">
+                    <p class="text-xs text-emerald-800 font-bold">शुद्ध मुनाफा / हानि</p>
+                    <p id="rep-net-pnl" class="text-xl font-extrabold text-emerald-700 mt-1">₹0</p>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="px-4 py-3 bg-slate-50 border-b"><h3 class="font-bold text-slate-800 text-sm">हर गाड़ी का मुनाफा-हानि</h3></div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                <th class="p-3 font-semibold">गाड़ी नंबर</th>
+                                <th class="p-3 font-semibold text-right">भाड़ा</th>
+                                <th class="p-3 font-semibold text-right">खर्च</th>
+                                <th class="p-3 font-semibold text-right">शुद्ध मुनाफा</th>
+                                <th class="p-3 font-semibold w-40">प्रदर्शन</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rep-vehicle-table" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div class="px-4 py-3 bg-slate-50 border-b"><h3 class="font-bold text-slate-800 text-sm">हर ट्रिप का हिसाब</h3></div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead>
+                            <tr class="bg-slate-50 text-slate-600 text-xs uppercase border-b">
+                                <th class="p-3 font-semibold">तारीख</th>
+                                <th class="p-3 font-semibold">गाड़ी</th>
+                                <th class="p-3 font-semibold">पार्टी</th>
+                                <th class="p-3 font-semibold">रूट</th>
+                                <th class="p-3 font-semibold text-right">भाड़ा</th>
+                                <th class="p-3 font-semibold text-right">बाकी रकम</th>
+                            </tr>
+                        </thead>
+                        <tbody id="rep-trip-table" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <section id="section-ai" class="app-section hidden space-y-4">
+            <div class="bg-gradient-to-r from-indigo-700 to-blue-600 text-white rounded-2xl p-4 shadow-md flex items-center gap-3">
+                <div class="bg-white/20 p-2.5 rounded-xl"><i data-lucide="sparkles" class="w-6 h-6 text-amber-300"></i></div>
+                <div>
+                    <h2 class="font-extrabold text-lg">ट्रांसपोर्ट मित्र AI असिस्टेंट</h2>
+                    <p class="text-xs text-blue-100">अपने लाइव डेटा से हिंदी या हिंग्लिश में कुछ भी पूछें</p>
+                </div>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="askAI('किस पार्टी का कितना पैसा बाकी है?')" class="bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold px-3 py-2 rounded-full shadow-sm">किस पार्टी का कितना पैसा बाकी है?</button>
+                <button onclick="askAI('किस गाड़ी ने कितना कमाया?')" class="bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold px-3 py-2 rounded-full shadow-sm">किस गाड़ी ने कितना कमाया?</button>
+                <button onclick="askAI('महीने का कुल खर्च कितना हुआ?')" class="bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold px-3 py-2 rounded-full shadow-sm">महीने का कुल खर्च कितना हुआ?</button>
+                <button onclick="askAI('किस ड्राइवर का कितना भुगतान बाकी है?')" class="bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold px-3 py-2 rounded-full shadow-sm">किस ड्राइवर का कितना भुगतान बाकी है?</button>
+                <button onclick="askAI('कुल मुनाफा कितना है?')" class="bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold px-3 py-2 rounded-full shadow-sm">कुल मुनाफा कितना है?</button>
+                <button onclick="askAI('किस गाड़ी का बीमा या फिटनेस खत्म होने वाला है?')" class="bg-white hover:bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-semibold px-3 py-2 rounded-full shadow-sm">बीमा या फिटनेस अलर्ट?</button>
+            </div>
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 flex flex-col h-[420px]">
+                <div id="ai-chat-box" class="flex-1 p-4 overflow-y-auto space-y-3">
+                    <div class="flex gap-2.5 items-start">
+                        <div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i data-lucide="bot" class="w-4 h-4"></i></div>
+                        <div class="bg-slate-100 rounded-2xl rounded-tl-none px-4 py-2.5 text-sm text-slate-800 max-w-[85%]">
+                            नमस्ते! मैं <strong>ट्रांसपोर्ट मित्र AI</strong> हूँ। अपने डेटा के बारे में कुछ भी पूछें।
+                        </div>
+                    </div>
+                </div>
+                <form onsubmit="handleAISubmit(event)" class="p-3 border-t border-slate-100 flex gap-2">
+                    <input type="text" id="ai-input" placeholder="अपना सवाल यहाँ लिखें..." class="flex-1 px-4 py-2.5 rounded-xl border border-slate-200 focus:ring-2 focus:ring-indigo-500 outline-none text-sm">
+                    <button type="submit" class="bg-indigo-700 hover:bg-indigo-800 text-white px-4 py-2.5 rounded-xl font-semibold text-sm flex items-center gap-1.5">
+                        <i data-lucide="send" class="w-4 h-4"></i> भेजें
+                    </button>
+                </form>
+            </div>
+        </section>
+    </main>
+
+    <nav class="fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 shadow-lg z-40 md:hidden no-print">
+        <div class="grid grid-cols-5 h-16">
+            <button onclick="switchTab('vehicles')" class="mob-nav flex flex-col items-center justify-center text-slate-500" data-tab="vehicles"><i data-lucide="truck" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">गाड़ी</span></button>
+            <button onclick="switchTab('trips')" class="mob-nav flex flex-col items-center justify-center text-slate-500" data-tab="trips"><i data-lucide="map-pin" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">ट्रिप</span></button>
+            <button onclick="switchTab('expenses')" class="mob-nav flex flex-col items-center justify-center text-slate-500" data-tab="expenses"><i data-lucide="fuel" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">खर्च</span></button>
+            <button onclick="switchTab('billing')" class="mob-nav flex flex-col items-center justify-center text-slate-500" data-tab="billing"><i data-lucide="receipt" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-medium">बिल</span></button>
+            <button onclick="switchTab('ai')" class="mob-nav flex flex-col items-center justify-center text-indigo-600" data-tab="ai"><i data-lucide="sparkles" class="w-5 h-5"></i><span class="text-[10px] mt-0.5 font-bold">AI</span></button>
+        </div>
+    </nav>
+
+    <div id="bill-modal" class="fixed inset-0 bg-black/60 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
+            <div class="p-4 border-b flex items-center justify-between no-print">
+                <h3 class="font-bold text-slate-900">प्रिंटेबल ट्रांसपोर्ट बिल</h3>
+                <div class="flex gap-2">
+                    <button onclick="window.print()" class="bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg flex items-center gap-1"><i data-lucide="printer" class="w-3.5 h-3.5"></i> प्रिंट करें</button>
+                    <button onclick="closeBillModal()" class="bg-slate-100 text-slate-700 text-xs font-semibold px-3 py-1.5 rounded-lg">बंद करें</button>
+                </div>
+            </div>
+            <div id="bill-content" class="p-6 print-area space-y-4"></div>
+        </div>
+    </div>
+
+    <div id="confirm-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900">पुष्टि करें</h3>
+            <p id="confirm-desc" class="text-sm text-slate-600"></p>
+            <div class="flex gap-2.5 pt-1">
+                <button onclick="closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm">रद्द करें</button>
+                <button id="confirm-ok-btn" class="flex-1 py-2.5 rounded-xl bg-rose-600 text-white font-semibold text-sm">हाँ, आगे बढ़ें</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'transport_mitra_ai_v2';
+        function getTodayISO(offsetDays = 0) {
+            const d = new Date();
+            d.setDate(d.getDate() + offsetDays);
+            return d.toISOString().split('T')[0];
+        }
+        function createSampleData() {
+            const curMonth = getTodayISO().slice(0, 7);
+            return {
+                vehicles: [
+                    { id: 'v1', number: 'UP 80 AT 4521', owner: 'राजेश अग्रवाल', driverName: 'रमेश कुमार', phone: '9876543210', fitness: getTodayISO(12), insurance: getTodayISO(180) },
+                    { id: 'v2', number: 'UP 80 BT 8890', owner: 'राजेश अग्रवाल', driverName: 'सुरेश यादव', phone: '9123456789', fitness: getTodayISO(140), insurance: getTodayISO(20) },
+                    { id: 'v3', number: 'RJ 11 GA 3312', owner: 'महेश अग्रवाल', driverName: 'विनोद सिंह', phone: '9812345678', fitness: getTodayISO(-5), insurance: getTodayISO(95) }
+                ],
+                drivers: [
+                    { id: 'd1', name: 'रमेश कुमार', phone: '9876543210', salary: 16000, vehicle: 'UP 80 AT 4521' },
+                    { id: 'd2', name: 'सुरेश यादव', phone: '9123456789', salary: 15000, vehicle: 'UP 80 BT 8890' },
+                    { id: 'd3', name: 'विनोद सिंह', phone: '9812345678', salary: 17000, vehicle: 'RJ 11 GA 3312' }
+                ],
+                driverPayments: [
+                    { id: 'dp1', date: `${curMonth}-05`, driverId: 'd1', type: 'एडवांस', amount: 5000, note: 'UPI से भेजा' },
+                    { id: 'dp2', date: `${curMonth}-10`, driverId: 'd2', type: 'एडवांस', amount: 4000, note: 'कैश दिया' },
+                    { id: 'dp3', date: `${curMonth}-12`, driverId: 'd3', type: 'वेतन भुगतान', amount: 12000, note: 'बैंक ट्रांसफर' }
+                ],
+                trips: [
+                    { id: 't1', date: `${curMonth}-02`, vehicle: 'UP 80 AT 4521', driver: 'रमेश कुमार', party: 'शर्मा कंस्ट्रक्शन', material: '20mm VSI गिट्टी', from: 'धौलपुर', to: 'आगरा', freight: 24000, advance: 8000 },
+                    { id: 't2', date: `${curMonth}-06`, vehicle: 'UP 80 BT 8890', driver: 'सुरेश यादव', party: 'वर्मा बिल्डर्स', material: 'चंबल रेत / सैंड', from: 'भरतपुर', to: 'आगरा', freight: 18500, advance: 18500 },
+                    { id: 't3', date: `${curMonth}-11`, vehicle: 'RJ 11 GA 3312', driver: 'विनोद सिंह', party: 'गुप्ता इन्फ्रा', material: '10mm VSI गिट्टी', from: 'धौलपुर', to: 'जयपुर', freight: 32000, advance: 10000 },
+                    { id: 't4', date: `${curMonth}-15`, vehicle: 'UP 80 AT 4521', driver: 'रमेश कुमार', party: 'शर्मा कंस्ट्रक्शन', material: 'स्टोन डस्ट', from: 'सोरों', to: 'आगरा', freight: 15000, advance: 5000 },
+                    { id: 't5', date: `${curMonth}-19`, vehicle: 'UP 80 BT 8890', driver: 'सुरेश यादव', party: 'गुप्ता इन्फ्रा', material: '20mm VSI गिट्टी', from: 'आगरा', to: 'भरतपुर', freight: 16500, advance: 6500 }
+                ],
+                expenses: [
+                    { id: 'e1', date: `${curMonth}-02`, vehicle: 'UP 80 AT 4521', category: 'डीजल', amount: 6500, mode: 'बैंक/कार्ड', note: 'सिकंदरा पेट्रोल पंप' },
+                    { id: 'e2', date: `${curMonth}-03`, vehicle: 'UP 80 AT 4521', category: 'टोल', amount: 850, mode: 'UPI', note: 'आगरा-धौलपुर टोल' },
+                    { id: 'e3', date: `${curMonth}-06`, vehicle: 'UP 80 BT 8890', category: 'डीजल', amount: 5200, mode: 'कैश', note: 'भरतपुर हाईवे' },
+                    { id: 'e4', date: `${curMonth}-11`, vehicle: 'RJ 11 GA 3312', category: 'मरम्मत', amount: 4200, mode: 'कैश', note: 'टायर पंचर व सर्विस' },
+                    { id: 'e5', date: `${curMonth}-15`, vehicle: 'UP 80 AT 4521', category: 'ड्राइवर खर्च', amount: 1200, mode: 'कैश', note: 'रास्ता खाना-खर्च' },
+                    { id: 'e6', date: `${curMonth}-19`, vehicle: 'UP 80 BT 8890', category: 'डीजल', amount: 4800, mode: 'UPI', note: 'फतेहपुर सीकरी पंप' }
+                ],
+                payments: [
+                    { id: 'p1', date: `${curMonth}-10`, party: 'शर्मा कंस्ट्रक्शन', amount: 10000, mode: 'UPI', note: 'GPay प्राप्त' },
+                    { id: 'p2', date: `${curMonth}-18`, party: 'गुप्ता इन्फ्रा', amount: 12000, mode: 'बैंक ट्रांसफर', note: 'NEFT UTR 9921' }
+                ]
+            };
+        }
+        let db = loadDB();
+        function loadDB() {
+            try { const raw = localStorage.getItem(STORAGE_KEY); if (raw) return JSON.parse(raw); } catch (e) {}
+            return createSampleData();
+        }
+        function saveDB() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(db)); } catch (e) {}
+            refreshAll();
+        }
+        function exportBackupJSON() {
+            const payload = { app: 'Transport Mitra AI', storageKey: STORAGE_KEY, exportedAt: new Date().toISOString(), data: db };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `transport-mitra-backup-${getTodayISO()}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON बैकअप डाउनलोड हो गया!');
+        }
+        function importBackupJSON(event) {
+            const file = event.target.files && event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+                try {
+                    const parsed = JSON.parse(reader.result);
+                    const imported = parsed && parsed.data ? parsed.data : parsed;
+                    if (!imported || !Array.isArray(imported.vehicles) || !Array.isArray(imported.trips)) {
+                        showToast('गलत JSON बैकअप फाइल!');
+                        return;
+                    }
+                    db = { ...createSampleData(), ...imported };
+                    saveDB();
+                    showToast('JSON बैकअप रिस्टोर हो गया!');
+                } catch (err) {
+                    showToast('JSON फाइल पढ़ने में दिक्कत आई!');
+                } finally {
+                    event.target.value = '';
+                }
+            };
+            reader.readAsText(file);
+        }
+        function inr(num) { return '₹' + (Number(num) || 0).toLocaleString('en-IN', { maximumFractionDigits: 0 }); }
+        function daysUntil(dateStr) {
+            if (!dateStr) return 9999;
+            const today = new Date(); today.setHours(0, 0, 0, 0);
+            const target = new Date(dateStr); target.setHours(0, 0, 0, 0);
+            return Math.round((target - today) / (1000 * 60 * 60 * 24));
+        }
+        function getDocStatusBadge(label, dateStr) {
+            const d = daysUntil(dateStr);
+            if (d < 0) return `<span class="bg-rose-100 text-rose-700 text-[11px] font-bold px-2 py-0.5 rounded-md">${label}: समाप्त (${Math.abs(d)} दिन पहले)</span>`;
+            if (d <= 30) return `<span class="bg-amber-100 text-amber-800 text-[11px] font-bold px-2 py-0.5 rounded-md">${label}: ${d} दिन शेष</span>`;
+            return `<span class="bg-emerald-50 text-emerald-700 text-[11px] font-semibold px-2 py-0.5 rounded-md">${label}: सही (${dateStr})</span>`;
+        }
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 2600);
+        }
+        let confirmAction = null;
+        function openConfirm(title, desc, callback) {
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            confirmAction = callback;
+            document.getElementById('confirm-modal').classList.remove('hidden');
+        }
+        function closeConfirmModal() { document.getElementById('confirm-modal').classList.add('hidden'); confirmAction = null; }
+        document.getElementById('confirm-ok-btn').addEventListener('click', () => { if (confirmAction) confirmAction(); closeConfirmModal(); });
+        function openResetMenu() {
+            openConfirm('सैंपल डेटा रीसेट करें?', 'क्या आप सभी डेटा को वापस सैंपल डेटा पर रीसेट करना चाहते हैं?', () => {
+                db = createSampleData(); saveDB(); showToast('सैंपल डेटा रीसेट हो गया!');
+            });
+        }
+        function switchTab(tabId) {
+            document.querySelectorAll('.app-section').forEach(s => s.classList.add('hidden'));
+            document.getElementById(`section-${tabId}`).classList.remove('hidden');
+            document.querySelectorAll('.nav-tab').forEach(btn => { btn.classList.remove('bg-white', 'text-indigo-800', 'shadow-sm'); btn.classList.add('text-blue-100', 'hover:bg-white/10'); });
+            const activeTab = document.getElementById(`tab-btn-${tabId}`);
+            if (activeTab) { activeTab.classList.remove('text-blue-100', 'hover:bg-white/10'); activeTab.classList.add('bg-white', 'text-indigo-800', 'shadow-sm'); }
+            document.querySelectorAll('.mob-nav').forEach(m => { m.classList.toggle('text-indigo-700', m.dataset.tab === tabId); m.classList.toggle('font-bold', m.dataset.tab === tabId); m.classList.toggle('text-slate-500', m.dataset.tab !== tabId); });
+            document.getElementById('global-kpi').classList.toggle('hidden', tabId === 'ai');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            refreshAll();
+        }
+        function getPartyLedger() {
+            const parties = {};
+            db.trips.forEach(t => { if (!parties[t.party]) parties[t.party] = { name: t.party, trips: 0, totalFreight: 0, tripAdvance: 0, extraPaid: 0 }; parties[t.party].trips++; parties[t.party].totalFreight += Number(t.freight) || 0; parties[t.party].tripAdvance += Number(t.advance) || 0; });
+            db.payments.forEach(p => { if (!parties[p.party]) parties[p.party] = { name: p.party, trips: 0, totalFreight: 0, tripAdvance: 0, extraPaid: 0 }; parties[p.party].extraPaid += Number(p.amount) || 0; });
+            return Object.values(parties).map(p => ({ ...p, received: p.tripAdvance + p.extraPaid, due: p.totalFreight - (p.tripAdvance + p.extraPaid) }));
+        }
+        function getDriverLedger() {
+            return db.drivers.map(d => {
+                const paid = db.driverPayments.filter(p => p.driverId === d.id).reduce((s, p) => s + Number(p.amount || 0), 0);
+                return { ...d, paid, due: Number(d.salary || 0) - paid };
+            });
+        }
+        function updateGlobalKPIs() {
+            const income = db.trips.reduce((s, t) => s + Number(t.freight || 0), 0);
+            const expense = db.expenses.reduce((s, e) => s + Number(e.amount || 0), 0);
+            const drvPay = db.driverPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+            const totalDue = getPartyLedger().reduce((s, p) => s + Math.max(0, p.due), 0);
+            document.getElementById('kpi-income').textContent = inr(income);
+            document.getElementById('kpi-expense').textContent = inr(expense);
+            document.getElementById('kpi-due').textContent = inr(totalDue);
+            document.getElementById('kpi-profit').textContent = inr(income - expense - drvPay);
+        }
+        function populateDropdowns() {
+            document.getElementById('veh-driver').innerHTML = `<option value="">-- ड्राइवर चुनें --</option>` + db.drivers.map(d => `<option value="${d.name}">${d.name}</option>`).join('');
+            document.getElementById('dp-driver').innerHTML = db.drivers.map(d => `<option value="${d.id}">${d.name} (${d.vehicle || 'बिना गाड़ी'})</option>`).join('') || `<option value="">पहले ड्राइवर जोड़ें</option>`;
+            const vehOpts = db.vehicles.map(v => `<option value="${v.number}">${v.number}</option>`).join('');
+            document.getElementById('trip-vehicle').innerHTML = vehOpts || `<option value="">पहले गाड़ी जोड़ें</option>`;
+            document.getElementById('exp-vehicle').innerHTML = vehOpts || `<option value="">पहले गाड़ी जोड़ें</option>`;
+            document.getElementById('drv-vehicle').innerHTML = `<option value="">-- गाड़ी चुनें --</option>` + vehOpts;
+            const vehFilterOpts = `<option value="all">सभी गाड़ियाँ</option>` + vehOpts;
+            const tfv = document.getElementById('trip-filter-vehicle'); const efv = document.getElementById('exp-filter-vehicle');
+            const tv = tfv.value || 'all'; const ev = efv.value || 'all';
+            tfv.innerHTML = vehFilterOpts; tfv.value = tv; efv.innerHTML = vehFilterOpts; efv.value = ev;
+            const partyNames = [...new Set([...db.trips.map(t => t.party), ...db.payments.map(p => p.party)])];
+            document.getElementById('pay-party').innerHTML = partyNames.map(p => `<option value="${p}">${p}</option>`).join('') || `<option value="">पहले ट्रिप जोड़ें</option>`;
+        }
+        function saveVehicle(e) { e.preventDefault(); const id = document.getElementById('veh-id').value; const v = { id: id || 'v' + Date.now(), number: document.getElementById('veh-number').value.trim().toUpperCase(), owner: document.getElementById('veh-owner').value.trim(), driverName: document.getElementById('veh-driver').value, phone: document.getElementById('veh-phone').value.trim(), fitness: document.getElementById('veh-fitness').value, insurance: document.getElementById('veh-insurance').value }; if (id) { const i = db.vehicles.findIndex(x => x.id === id); if (i !== -1) db.vehicles[i] = v; showToast('गाड़ी अपडेट हो गई!'); } else { db.vehicles.push(v); showToast('नई गाड़ी जुड़ गई!'); } resetVehicleForm(); saveDB(); }
+        function editVehicle(id) { const v = db.vehicles.find(x => x.id === id); if (!v) return; document.getElementById('veh-id').value = v.id; document.getElementById('veh-number').value = v.number; document.getElementById('veh-owner').value = v.owner; document.getElementById('veh-driver').value = v.driverName; document.getElementById('veh-phone').value = v.phone; document.getElementById('veh-fitness').value = v.fitness; document.getElementById('veh-insurance').value = v.insurance; document.getElementById('veh-form-title').textContent = 'गाड़ी का रिकॉर्ड एडिट करें'; document.getElementById('veh-submit-btn').textContent = 'अपडेट करें'; document.getElementById('veh-cancel-btn').classList.remove('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        function deleteVehicle(id) { openConfirm('गाड़ी हटाएं?', 'क्या आप इस गाड़ी का रिकॉर्ड हटाना चाहते हैं?', () => { db.vehicles = db.vehicles.filter(x => x.id !== id); saveDB(); showToast('गाड़ी हटाई गई!'); }); }
+        function resetVehicleForm() { document.getElementById('vehicle-form').reset(); document.getElementById('veh-id').value = ''; document.getElementById('veh-form-title').textContent = 'नई गाड़ी जोड़ें'; document.getElementById('veh-submit-btn').textContent = 'गाड़ी सेव करें'; document.getElementById('veh-cancel-btn').classList.add('hidden'); }
+        function renderVehicles() {
+            const container = document.getElementById('vehicles-list'); let alertCount = 0;
+            if (!db.vehicles.length) { container.innerHTML = `<div class="col-span-full bg-white p-8 rounded-2xl text-center text-slate-400 text-sm border border-dashed">कोई गाड़ी नहीं है।</div>`; document.getElementById('vehicle-alert-badge').classList.add('hidden'); return; }
+            container.innerHTML = db.vehicles.map(v => {
+                if (daysUntil(v.fitness) <= 30 || daysUntil(v.insurance) <= 30) alertCount++;
+                return `<div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-col justify-between gap-3"><div><div class="flex items-start justify-between"><div><h4 class="font-extrabold text-slate-900 text-base">${v.number}</h4><p class="text-xs text-slate-500">मालिक: ${v.owner}</p></div><a href="tel:${v.phone}" class="bg-indigo-50 text-indigo-700 p-2 rounded-xl"><i data-lucide="phone" class="w-4 h-4"></i></a></div><div class="mt-2.5 text-xs text-slate-700 space-y-1"><p><strong>ड्राइवर:</strong> ${v.driverName || 'असाइन नहीं'}</p><p><strong>मोबाइल:</strong> <a href="tel:${v.phone}" class="text-indigo-600 underline">${v.phone}</a></p></div><div class="mt-3 flex flex-wrap gap-1.5">${getDocStatusBadge('फिटनेस', v.fitness)}${getDocStatusBadge('बीमा', v.insurance)}</div></div><div class="flex justify-end gap-2 pt-2 border-t text-xs"><button onclick="editVehicle('${v.id}')" class="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold">एडिट</button><button onclick="deleteVehicle('${v.id}')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold">हटाएं</button></div></div>`;
+            }).join('');
+            const badge = document.getElementById('vehicle-alert-badge');
+            if (alertCount > 0) { badge.textContent = `⚠ ${alertCount} गाड़ी के कागज़ात अलर्ट पर हैं`; badge.classList.remove('hidden'); } else { badge.classList.add('hidden'); }
+            lucide.createIcons();
+        }
+        function syncTripDriver() { const num = document.getElementById('trip-vehicle').value; const v = db.vehicles.find(x => x.number === num); if (v && v.driverName) document.getElementById('trip-driver').value = v.driverName; }
+        function updateTripBalancePreview() { const f = Number(document.getElementById('trip-freight').value) || 0; const a = Number(document.getElementById('trip-advance').value) || 0; document.getElementById('trip-balance-preview').textContent = inr(f - a); }
+        function saveTrip(e) { e.preventDefault(); const id = document.getElementById('trip-id').value; const t = { id: id || 't' + Date.now(), date: document.getElementById('trip-date').value, vehicle: document.getElementById('trip-vehicle').value, driver: document.getElementById('trip-driver').value.trim(), party: document.getElementById('trip-party').value.trim(), material: document.getElementById('trip-material').value.trim(), from: document.getElementById('trip-from').value.trim(), to: document.getElementById('trip-to').value.trim(), freight: Number(document.getElementById('trip-freight').value) || 0, advance: Number(document.getElementById('trip-advance').value) || 0 }; if (id) { const i = db.trips.findIndex(x => x.id === id); if (i !== -1) db.trips[i] = t; showToast('ट्रिप अपडेट हो गई!'); } else { db.trips.unshift(t); showToast('नई ट्रिप सेव हो गई!'); } resetTripForm(); saveDB(); }
+        function editTrip(id) { const t = db.trips.find(x => x.id === id); if (!t) return; document.getElementById('trip-id').value = t.id; document.getElementById('trip-date').value = t.date; document.getElementById('trip-vehicle').value = t.vehicle; document.getElementById('trip-driver').value = t.driver; document.getElementById('trip-party').value = t.party; document.getElementById('trip-material').value = t.material; document.getElementById('trip-from').value = t.from; document.getElementById('trip-to').value = t.to; document.getElementById('trip-freight').value = t.freight; document.getElementById('trip-advance').value = t.advance; updateTripBalancePreview(); document.getElementById('trip-form-title').textContent = 'ट्रिप एडिट करें'; document.getElementById('trip-submit-btn').textContent = 'अपडेट करें'; document.getElementById('trip-cancel-btn').classList.remove('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        function deleteTrip(id) { openConfirm('ट्रिप हटाएं?', 'क्या आप इस ट्रिप को हटाना चाहते हैं?', () => { db.trips = db.trips.filter(x => x.id !== id); saveDB(); showToast('ट्रिप हटाई गई!'); }); }
+        function resetTripForm() { document.getElementById('trip-form').reset(); document.getElementById('trip-id').value = ''; document.getElementById('trip-date').value = getTodayISO(); document.getElementById('trip-advance').value = 0; updateTripBalancePreview(); document.getElementById('trip-form-title').textContent = 'नई ट्रिप जोड़ें'; document.getElementById('trip-submit-btn').textContent = 'ट्रिप सेव करें'; document.getElementById('trip-cancel-btn').classList.add('hidden'); }
+        function renderTrips() {
+            const q = document.getElementById('trip-filter-search').value.toLowerCase(); const fv = document.getElementById('trip-filter-vehicle').value; const fm = document.getElementById('trip-filter-month').value;
+            const filtered = db.trips.filter(t => (!q || `${t.party} ${t.material} ${t.from} ${t.to} ${t.vehicle}`.toLowerCase().includes(q)) && (fv === 'all' || t.vehicle === fv) && (!fm || t.date.startsWith(fm)));
+            const container = document.getElementById('trips-list');
+            if (!filtered.length) { container.innerHTML = `<div class="bg-white p-8 rounded-2xl text-center text-slate-400 text-sm border border-dashed">कोई ट्रिप रिकॉर्ड नहीं मिला।</div>`; return; }
+            container.innerHTML = filtered.map(t => { const due = t.freight - t.advance; return `<div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 space-y-2.5"><div class="flex flex-wrap justify-between items-start gap-2"><div><div class="flex items-center gap-2"><span class="font-extrabold text-slate-900">${t.party}</span>${due <= 0 ? '<span class="bg-emerald-100 text-emerald-700 text-[11px] font-bold px-2 py-0.5 rounded-md">पूरा भुगतान</span>' : '<span class="bg-rose-100 text-rose-700 text-[11px] font-bold px-2 py-0.5 rounded-md">बकाया</span>'}</div><p class="text-xs text-slate-500 mt-0.5">${t.date} • <strong>${t.vehicle}</strong> • ड्राइवर: ${t.driver || '-'}</p></div><span class="bg-indigo-50 text-indigo-800 font-extrabold px-3 py-1 rounded-xl text-sm">${inr(t.freight)}</span></div><div class="bg-slate-50 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs"><span><strong>माल:</strong> ${t.material}</span><span><strong>रूट:</strong> ${t.from} → ${t.to}</span><span class="text-purple-700 font-semibold">एडवांस: ${inr(t.advance)}</span><span class="${due > 0 ? 'text-rose-600' : 'text-emerald-600'} font-bold">बाकी: ${inr(due)}</span></div><div class="flex justify-end gap-2 text-xs"><button onclick="openBillModal('party', '${t.party.replace(/'/g, "\\'")}')" class="px-3 py-1 rounded-lg bg-emerald-50 text-emerald-700 font-semibold">बिल बनाएं</button><button onclick="editTrip('${t.id}')" class="px-3 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold">एडिट</button><button onclick="deleteTrip('${t.id}')" class="px-3 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold">हटाएं</button></div></div>`; }).join('');
+        }
+        function saveExpense(e) { e.preventDefault(); const id = document.getElementById('exp-id').value; const ex = { id: id || 'e' + Date.now(), date: document.getElementById('exp-date').value, vehicle: document.getElementById('exp-vehicle').value, category: document.getElementById('exp-category').value, amount: Number(document.getElementById('exp-amount').value) || 0, mode: document.getElementById('exp-mode').value, note: document.getElementById('exp-note').value.trim() }; if (id) { const i = db.expenses.findIndex(x => x.id === id); if (i !== -1) db.expenses[i] = ex; showToast('खर्च अपडेट हो गया!'); } else { db.expenses.unshift(ex); showToast('खर्च सेव हो गया!'); } resetExpenseForm(); saveDB(); }
+        function editExpense(id) { const ex = db.expenses.find(x => x.id === id); if (!ex) return; document.getElementById('exp-id').value = ex.id; document.getElementById('exp-date').value = ex.date; document.getElementById('exp-vehicle').value = ex.vehicle; document.getElementById('exp-category').value = ex.category; document.getElementById('exp-amount').value = ex.amount; document.getElementById('exp-mode').value = ex.mode; document.getElementById('exp-note').value = ex.note; document.getElementById('exp-form-title').textContent = 'खर्च एडिट करें'; document.getElementById('exp-submit-btn').textContent = 'अपडेट करें'; document.getElementById('exp-cancel-btn').classList.remove('hidden'); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+        function deleteExpense(id) { openConfirm('खर्च हटाएं?', 'क्या आप इस खर्च को हटाना चाहते हैं?', () => { db.expenses = db.expenses.filter(x => x.id !== id); saveDB(); showToast('खर्च हटाया गया!'); }); }
+        function resetExpenseForm() { document.getElementById('expense-form').reset(); document.getElementById('exp-id').value = ''; document.getElementById('exp-date').value = getTodayISO(); document.getElementById('exp-form-title').textContent = 'नया खर्च जोड़ें'; document.getElementById('exp-submit-btn').textContent = 'खर्च सेव करें'; document.getElementById('exp-cancel-btn').classList.add('hidden'); }
+        function renderExpenses() {
+            const cats = ['डीजल', 'टोल', 'ड्राइवर खर्च', 'मरम्मत', 'अन्य खर्च'];
+            document.getElementById('expense-category-cards').innerHTML = cats.map(c => `<div class="bg-white p-3 rounded-2xl shadow-sm border border-slate-100"><p class="text-[11px] font-semibold text-slate-500">${c}</p><p class="text-base font-extrabold text-orange-600 mt-0.5">${inr(db.expenses.filter(e => e.category === c).reduce((s, e) => s + Number(e.amount || 0), 0))}</p></div>`).join('');
+            const fv = document.getElementById('exp-filter-vehicle').value; const fc = document.getElementById('exp-filter-category').value; const fm = document.getElementById('exp-filter-month').value;
+            const filtered = db.expenses.filter(e => (fv === 'all' || e.vehicle === fv) && (fc === 'all' || e.category === fc) && (!fm || e.date.startsWith(fm)));
+            const container = document.getElementById('expenses-list');
+            if (!filtered.length) { container.innerHTML = `<div class="bg-white p-8 rounded-2xl text-center text-slate-400 text-sm border border-dashed">कोई खर्च रिकॉर्ड नहीं मिला।</div>`; return; }
+            container.innerHTML = filtered.map(ex => `<div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-100 flex flex-wrap items-center justify-between gap-2"><div><div class="flex items-center gap-2"><span class="font-bold text-slate-900">${ex.category}</span><span class="text-[11px] bg-slate-100 px-2 py-0.5 rounded font-semibold text-slate-600">${ex.mode}</span></div><p class="text-xs text-slate-500 mt-0.5">${ex.date} • <strong>${ex.vehicle}</strong> ${ex.note ? '• ' + ex.note : ''}</p></div><div class="flex items-center gap-3"><span class="font-extrabold text-orange-600 text-base">-${inr(ex.amount)}</span><button onclick="editExpense('${ex.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 font-semibold">एडिट</button><button onclick="deleteExpense('${ex.id}')" class="text-xs px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 font-semibold">हटाएं</button></div></div>`).join('');
+        }
+        function savePayment(e) { e.preventDefault(); const party = document.getElementById('pay-party').value; if (!party) return; db.payments.unshift({ id: 'p' + Date.now(), date: document.getElementById('pay-date').value, party, amount: Number(document.getElementById('pay-amount').value) || 0, mode: document.getElementById('pay-mode').value, note: document.getElementById('pay-note').value.trim() }); document.getElementById('payment-form').reset(); document.getElementById('pay-date').value = getTodayISO(); saveDB(); showToast('पेमेंट प्राप्ति दर्ज हो गई!'); }
+        function deletePayment(id) { openConfirm('पेमेंट हटाएं?', 'क्या आप इस पेमेंट प्राप्ति को हटाना चाहते हैं?', () => { db.payments = db.payments.filter(x => x.id !== id); saveDB(); showToast('पेमेंट हटाई गई!'); }); }
+        function renderBilling() {
+            const ledger = getPartyLedger(); const tbody = document.getElementById('party-ledger-table');
+            tbody.innerHTML = ledger.length ? ledger.map(p => `<tr class="hover:bg-slate-50"><td class="p-3 font-bold text-slate-900">${p.name}</td><td class="p-3 text-right">${p.trips}</td><td class="p-3 text-right font-semibold text-indigo-700">${inr(p.totalFreight)}</td><td class="p-3 text-right font-semibold text-emerald-700">${inr(p.received)}</td><td class="p-3 text-right font-extrabold ${p.due > 0 ? 'text-rose-600' : 'text-emerald-600'}">${inr(p.due)}</td><td class="p-3 text-center"><button onclick="openBillModal('party', '${p.name.replace(/'/g, "\\'")}')" class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold px-3 py-1.5 rounded-lg">बिल बनाएं</button></td></tr>`).join('') : `<tr><td colspan="6" class="p-6 text-center text-slate-400">कोई पार्टी डेटा नहीं है।</td></tr>`;
+            const hist = document.getElementById('payments-history');
+            hist.innerHTML = db.payments.length ? db.payments.map(p => `<div class="flex justify-between items-center py-2 border-b last:border-0"><div><p class="font-bold text-slate-800">${p.party} <span class="text-[11px] font-normal text-slate-500">(${p.mode})</span></p><p class="text-xs text-slate-500">${p.date} ${p.note ? '• ' + p.note : ''}</p></div><div class="flex items-center gap-2"><span class="font-bold text-emerald-700">+${inr(p.amount)}</span><button onclick="deletePayment('${p.id}')" class="text-xs text-rose-600 hover:underline">हटाएं</button></div></div>`).join('') : `<p class="text-slate-400 text-xs">कोई अतिरिक्त पेमेंट प्राप्ति दर्ज नहीं है।</p>`;
+        }
+        function openBillModal(type, partyName) {
+            const pTrips = db.trips.filter(t => t.party === partyName); const pPays = db.payments.filter(p => p.party === partyName);
+            const totalFreight = pTrips.reduce((s, t) => s + Number(t.freight || 0), 0); const totalAdv = pTrips.reduce((s, t) => s + Number(t.advance || 0), 0);
+            const extraPaid = pPays.reduce((s, p) => s + Number(p.amount || 0), 0); const due = totalFreight - (totalAdv + extraPaid);
+            document.getElementById('bill-content').innerHTML = `<div class="border-b-2 border-indigo-700 pb-3 flex justify-between items-start"><div><h2 class="text-2xl font-extrabold text-indigo-800">ट्रांसपोर्ट मित्र AI</h2><p class="text-xs text-slate-500">बिल / इनवॉइस</p></div><div class="text-right text-xs"><p><strong>दिनांक:</strong> ${getTodayISO()}</p><p><strong>बिल नं:</strong> TM-${Date.now().toString().slice(-4)}</p></div></div><div class="bg-slate-50 p-3 rounded-xl text-sm"><p><strong>पार्टी का नाम:</strong> ${partyName}</p></div><table class="w-full text-left border-collapse text-xs border"><thead><tr class="bg-slate-100 border-b"><th class="p-2 border-r">तारीख</th><th class="p-2 border-r">गाड़ी</th><th class="p-2 border-r">माल / रूट</th><th class="p-2 text-right border-r">भाड़ा</th><th class="p-2 text-right">एडवांस</th></tr></thead><tbody>${pTrips.map(t => `<tr class="border-b"><td class="p-2 border-r">${t.date}</td><td class="p-2 border-r">${t.vehicle}</td><td class="p-2 border-r">${t.material} (${t.from} → ${t.to})</td><td class="p-2 text-right border-r">${inr(t.freight)}</td><td class="p-2 text-right">${inr(t.advance)}</td></tr>`).join('')}</tbody></table><div class="flex justify-end"><div class="w-64 space-y-1.5 text-sm"><div class="flex justify-between"><span>कुल भाड़ा:</span><strong>${inr(totalFreight)}</strong></div><div class="flex justify-between"><span>ट्रिप एडवांस:</span><span>${inr(totalAdv)}</span></div><div class="flex justify-between"><span>अन्य प्राप्त पेमेंट:</span><span>${inr(extraPaid)}</span></div><div class="flex justify-between border-t pt-2 text-base font-extrabold ${due > 0 ? 'text-rose-600' : 'text-emerald-700'}"><span>कुल बकाया रकम:</span><span>${inr(due)}</span></div></div></div>`;
+            document.getElementById('bill-modal').classList.remove('hidden'); lucide.createIcons();
+        }
+        function closeBillModal() { document.getElementById('bill-modal').classList.add('hidden'); }
+        function saveDriver(e) { e.preventDefault(); const id = document.getElementById('drv-id').value; const d = { id: id || 'd' + Date.now(), name: document.getElementById('drv-name').value.trim(), phone: document.getElementById('drv-phone').value.trim(), salary: Number(document.getElementById('drv-salary').value) || 0, vehicle: document.getElementById('drv-vehicle').value }; if (id) { const i = db.drivers.findIndex(x => x.id === id); if (i !== -1) db.drivers[i] = d; showToast('ड्राइवर अपडेट हो गया!'); } else { db.drivers.push(d); showToast('नया ड्राइवर जुड़ गया!'); } resetDriverForm(); saveDB(); }
+        function editDriver(id) { const d = db.drivers.find(x => x.id === id); if (!d) return; document.getElementById('drv-id').value = d.id; document.getElementById('drv-name').value = d.name; document.getElementById('drv-phone').value = d.phone; document.getElementById('drv-salary').value = d.salary; document.getElementById('drv-vehicle').value = d.vehicle; document.getElementById('drv-form-title').textContent = 'ड्राइवर एडिट करें'; document.getElementById('drv-submit-btn').textContent = 'अपडेट करें'; document.getElementById('drv-cancel-btn').classList.remove('hidden'); }
+        function deleteDriver(id) { openConfirm('ड्राइवर हटाएं?', 'क्या आप इस ड्राइवर को हटाना चाहते हैं?', () => { db.drivers = db.drivers.filter(x => x.id !== id); saveDB(); showToast('ड्राइवर हटाया गया!'); }); }
+        function resetDriverForm() { document.getElementById('driver-form').reset(); document.getElementById('drv-id').value = ''; document.getElementById('drv-form-title').textContent = 'नया ड्राइवर जोड़ें'; document.getElementById('drv-submit-btn').textContent = 'ड्राइवर सेव करें'; document.getElementById('drv-cancel-btn').classList.add('hidden'); }
+        function saveDriverPayment(e) { e.preventDefault(); const driverId = document.getElementById('dp-driver').value; if (!driverId) return; db.driverPayments.unshift({ id: 'dp' + Date.now(), date: document.getElementById('dp-date').value, driverId, type: document.getElementById('dp-type').value, amount: Number(document.getElementById('dp-amount').value) || 0, note: document.getElementById('dp-note').value.trim() }); document.getElementById('driver-pay-form').reset(); document.getElementById('dp-date').value = getTodayISO(); saveDB(); showToast('ड्राइवर भुगतान दर्ज हो गया!'); }
+        function renderDrivers() {
+            const rows = getDriverLedger(); const tbody = document.getElementById('driver-summary-table');
+            tbody.innerHTML = rows.length ? rows.map(d => `<tr class="hover:bg-slate-50"><td class="p-3"><p class="font-bold text-slate-900">${d.name}</p><a href="tel:${d.phone}" class="text-xs text-indigo-600 underline">${d.phone}</a></td><td class="p-3 text-xs font-semibold">${d.vehicle || '-'}</td><td class="p-3 text-right font-semibold">${inr(d.salary)}</td><td class="p-3 text-right font-semibold text-blue-600">${inr(d.paid)}</td><td class="p-3 text-right font-extrabold ${d.due > 0 ? 'text-rose-600' : 'text-emerald-600'}">${inr(d.due)}</td><td class="p-3 text-center space-x-1"><button onclick="editDriver('${d.id}')" class="text-xs px-2.5 py-1 rounded bg-blue-50 text-blue-700 font-semibold">एडिट</button><button onclick="deleteDriver('${d.id}')" class="text-xs px-2.5 py-1 rounded bg-rose-50 text-rose-700 font-semibold">हटाएं</button></td></tr>`).join('') : `<tr><td colspan="6" class="p-6 text-center text-slate-400">कोई ड्राइवर नहीं जोड़ा गया है।</td></tr>`;
+        }
+        function renderReports() {
+            const fm = document.getElementById('report-month').value; const trips = db.trips.filter(t => !fm || t.date.startsWith(fm)); const exps = db.expenses.filter(e => !fm || e.date.startsWith(fm)); const dPays = db.driverPayments.filter(p => !fm || p.date.startsWith(fm));
+            const inc = trips.reduce((s, t) => s + Number(t.freight || 0), 0); const exp = exps.reduce((s, e) => s + Number(e.amount || 0), 0); const dp = dPays.reduce((s, p) => s + Number(p.amount || 0), 0);
+            document.getElementById('rep-income').textContent = inr(inc); document.getElementById('rep-expense').textContent = inr(exp); document.getElementById('rep-driver-pay').textContent = inr(dp); document.getElementById('rep-net-pnl').textContent = inr(inc - exp - dp);
+            document.getElementById('report-print-meta').textContent = `अवधि: ${fm || 'सभी समय'} | जनरेट किया गया: ${getTodayISO()}`;
+            const maxInc = Math.max(1, ...db.vehicles.map(v => trips.filter(t => t.vehicle === v.number).reduce((s, t) => s + Number(t.freight || 0), 0)));
+            document.getElementById('rep-vehicle-table').innerHTML = db.vehicles.map(v => { const vInc = trips.filter(t => t.vehicle === v.number).reduce((s, t) => s + Number(t.freight || 0), 0); const vExp = exps.filter(e => e.vehicle === v.number).reduce((s, e) => s + Number(e.amount || 0), 0); const vNet = vInc - vExp; const pct = Math.min(100, Math.round((vInc / maxInc) * 100)); return `<tr class="hover:bg-slate-50"><td class="p-3 font-bold">${v.number}</td><td class="p-3 text-right text-indigo-700 font-semibold">${inr(vInc)}</td><td class="p-3 text-right text-orange-600 font-semibold">${inr(vExp)}</td><td class="p-3 text-right font-extrabold ${vNet >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${inr(vNet)}</td><td class="p-3"><div class="w-full bg-slate-100 rounded-full h-2.5 overflow-hidden"><div class="bg-indigo-600 h-2.5 rounded-full" style="width:${pct}%"></div></div></td></tr>`; }).join('');
+            document.getElementById('rep-trip-table').innerHTML = trips.map(t => `<tr class="hover:bg-slate-50"><td class="p-3 text-xs">${t.date}</td><td class="p-3 text-xs font-semibold">${t.vehicle}</td><td class="p-3 text-xs font-bold">${t.party}</td><td class="p-3 text-xs">${t.from} → ${t.to}</td><td class="p-3 text-right text-xs font-semibold">${inr(t.freight)}</td><td class="p-3 text-right text-xs font-bold ${(t.freight - t.advance) > 0 ? 'text-rose-600' : 'text-emerald-600'}">${inr(t.freight - t.advance)}</td></tr>`).join('') || `<tr><td colspan="6" class="p-4 text-center text-slate-400">इस अवधि में कोई ट्रिप नहीं है।</td></tr>`;
+        }
+        function exportReportCSV() {
+            const rows = [['प्रकार', 'तारीख', 'गाड़ी', 'पार्टी/विवरण', 'रूट/मोड', 'रकम (₹)']];
+            db.trips.forEach(t => rows.push(['ट्रिप', t.date, t.vehicle, t.party, `${t.from} -> ${t.to}`, t.freight]));
+            db.expenses.forEach(e => rows.push(['खर्च', e.date, e.vehicle, e.category + (e.note ? ' - ' + e.note : ''), e.mode, -e.amount]));
+            const csv = rows.map(r => r.map(v => `"${String(v).replace(/"/g, '""')}"`).join(',')).join('\n');
+            const blob = new Blob(["\uFEFF" + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = `Transport_Mitra_Report_${getTodayISO()}.csv`; a.click(); URL.revokeObjectURL(url);
+            showToast('CSV रिपोर्ट डाउनलोड हो गई!');
+        }
+        function appendChat(sender, html) { const box = document.getElementById('ai-chat-box'); const div = document.createElement('div'); if (sender === 'user') { div.className = 'flex justify-end'; div.innerHTML = `<div class="bg-indigo-700 text-white rounded-2xl rounded-tr-none px-4 py-2.5 text-sm max-w-[85%] shadow-sm">${html}</div>`; } else { div.className = 'flex gap-2.5 items-start'; div.innerHTML = `<div class="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center shrink-0"><i data-lucide="bot" class="w-4 h-4"></i></div><div class="bg-slate-100 rounded-2xl rounded-tl-none px-4 py-2.5 text-sm text-slate-800 max-w-[85%] leading-relaxed">${html}</div>`; } box.appendChild(div); box.scrollTop = box.scrollHeight; lucide.createIcons(); }
+        function handleAISubmit(e) { e.preventDefault(); const inp = document.getElementById('ai-input'); const q = inp.value.trim(); if (!q) return; inp.value = ''; askAI(q); }
+        function askAI(question) {
+            appendChat('user', question); const q = question.toLowerCase(); let reply = '';
+            if (q.includes('पार्टी') || q.includes('party') || q.includes('बाकी') || q.includes('बकाया')) {
+                const dueParties = getPartyLedger().filter(p => p.due > 0);
+                reply = dueParties.length ? `<strong>कुल बकाया: ${inr(dueParties.reduce((s, p) => s + p.due, 0))}</strong><br>` + dueParties.map(p => `• <strong>${p.name}</strong>: ${inr(p.due)}`).join('<br>') : 'किसी पार्टी का पैसा बाकी नहीं है।';
+            } else if (q.includes('गाड़ी') || q.includes('कमाया')) {
+                reply = db.vehicles.map(v => { const inc = db.trips.filter(t => t.vehicle === v.number).reduce((s, t) => s + Number(t.freight || 0), 0); const exp = db.expenses.filter(e => e.vehicle === v.number).reduce((s, e) => s + Number(e.amount || 0), 0); return `• <strong>${v.number}</strong>: भाड़ा ${inr(inc)} | खर्च ${inr(exp)} | बचत <strong>${inr(inc - exp)}</strong>`; }).join('<br>') || 'कोई गाड़ी नहीं है।';
+            } else if (q.includes('खर्च') || q.includes('डीजल')) {
+                reply = `<strong>कुल खर्च: ${inr(db.expenses.reduce((s, e) => s + Number(e.amount || 0), 0))}</strong>`;
+            } else if (q.includes('ड्राइवर')) {
+                reply = getDriverLedger().map(d => `• <strong>${d.name}</strong>: बाकी <strong>${inr(d.due)}</strong>`).join('<br>');
+            } else if (q.includes('बीमा') || q.includes('फिटनेस')) {
+                const alerts = []; db.vehicles.forEach(v => { const f = daysUntil(v.fitness); const i = daysUntil(v.insurance); if (f <= 30) alerts.push(`• ${v.number}: फिटनेस ${f} दिन`); if (i <= 30) alerts.push(`• ${v.number}: बीमा ${i} दिन`); });
+                reply = alerts.length ? alerts.join('<br>') : 'कोई अलर्ट नहीं है।';
+            } else {
+                const inc = db.trips.reduce((s, t) => s + Number(t.freight || 0), 0); const exp = db.expenses.reduce((s, e) => s + Number(e.amount || 0), 0); const dp = db.driverPayments.reduce((s, p) => s + Number(p.amount || 0), 0);
+                reply = `शुद्ध मुनाफा: <strong>${inr(inc - exp - dp)}</strong>`;
+            }
+            setTimeout(() => appendChat('bot', reply), 250);
+        }
+        function refreshAll() { populateDropdowns(); updateGlobalKPIs(); renderVehicles(); renderTrips(); renderExpenses(); renderBilling(); renderDrivers(); renderReports(); }
+        window.addEventListener('DOMContentLoaded', () => {
+            const today = getTodayISO();
+            document.getElementById('trip-date').value = today; document.getElementById('exp-date').value = today; document.getElementById('pay-date').value = today; document.getElementById('dp-date').value = today;
+            switchTab('vehicles'); lucide.createIcons();
+        });
+    </script>
+</body>
+</html>
+```[cite: 3]
