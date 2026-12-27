@@ -61,32 +61,64 @@
       const auth = firebase.auth();
       const cloudRef = firebase.database().ref('transportMitra/companyData');
       window.transportCloudRef = cloudRef;
-      const ADMIN_EMAIL = "saurabhrgss1995@gmail.com";
-      const loginGate = () => document.getElementById('login-gate');
-      const loginMessage = (m) => { document.getElementById('login-message').textContent = m; };
-      const emailActionSettings = { url: window.location.href.split('?')[0], handleCodeInApp: true };
-      document.getElementById('send-login-link').addEventListener('click', async () => {
-        const email = document.getElementById('login-email').value.trim().toLowerCase();
-        if (email !== ADMIN_EMAIL) { loginMessage('यह ईमेल अभी Admin के रूप में अधिकृत नहीं है।'); return; }
-        try {
-          await auth.sendSignInLinkToEmail(email, emailActionSettings);
-          window.localStorage.setItem('transportMitraEmailForSignIn', email);
-          loginMessage('लॉगिन लिंक भेज दिया गया है। अपना Gmail Inbox खोलें और लिंक पर क्लिक करें।');
-        } catch (e) { loginMessage('लिंक नहीं भेजा जा सका: ' + (e.message || e.code)); }
-      });
-      async function completeEmailLinkSignIn() {
-        if (!auth.isSignInWithEmailLink(window.location.href)) return;
-        let email = window.localStorage.getItem('transportMitraEmailForSignIn');
-        if (!email) email = window.prompt('सुरक्षा के लिए वही Gmail दर्ज करें जिस पर लिंक आया है:');
-        if (!email) { loginMessage('लॉगिन पूरा करने के लिए ईमेल जरूरी है।'); return; }
-        try {
-          const result = await auth.signInWithEmailLink(email.trim().toLowerCase(), window.location.href);
-          window.localStorage.removeItem('transportMitraEmailForSignIn');
-          if ((result.user.email || '').toLowerCase() !== ADMIN_EMAIL) { await auth.signOut(); loginMessage('यह ईमेल अधिकृत नहीं है।'); return; }
-          history.replaceState({}, document.title, window.location.pathname);
-        } catch (e) { loginMessage('लॉगिन असफल: ' + (e.message || e.code)); }
-      }
-      auth.onAuthStateChanged(user => {
+      const ALLOWED_EMAILS = [
+  "saurabhrgss1995@gmail.com",
+  "piyushgupta20194@gmail.com",
+  "shivagarg179@gmail.com"
+];
+
+const loginGate = () => document.getElementById('login-gate');
+const loginMessage = (m) => {
+  document.getElementById('login-message').textContent = m;
+};
+const emailActionSettings = {
+  url: window.location.href.split('?')[0],
+  handleCodeInApp: true
+};
+
+document.getElementById('send-login-link').addEventListener('click', async () => {
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+  if (!ALLOWED_EMAILS.includes(email)) {
+    loginMessage('यह ईमेल अधिकृत नहीं है।');
+    return;
+  }
+  try {
+    await auth.sendSignInLinkToEmail(email, emailActionSettings);
+    localStorage.setItem('transportMitraEmailForSignIn', email);
+    loginMessage('लॉगिन लिंक भेज दिया गया है। Gmail Inbox और Spam देखें।');
+  } catch (e) {
+    loginMessage('लिंक नहीं भेजा जा सका: ' + (e.message || e.code));
+  }
+});
+
+async function completeEmailLinkSignIn() {
+  if (!auth.isSignInWithEmailLink(window.location.href)) return;
+  let email = localStorage.getItem('transportMitraEmailForSignIn');
+  if (!email) email = window.prompt('वही Gmail दर्ज करें जिस पर लिंक आया है:');
+  if (!email) return;
+  try {
+    const result = await auth.signInWithEmailLink(
+      email.trim().toLowerCase(), window.location.href
+    );
+    localStorage.removeItem('transportMitraEmailForSignIn');
+    if (!ALLOWED_EMAILS.includes((result.user.email || '').toLowerCase())) {
+      await auth.signOut();
+      loginMessage('यह ईमेल अधिकृत नहीं है।');
+      return;
+    }
+    history.replaceState({}, document.title, window.location.pathname);
+  } catch (e) {
+    loginMessage('लॉगिन असफल: ' + (e.message || e.code));
+  }
+}
+
+auth.onAuthStateChanged(user => {
+  const allowed = !!(user && ALLOWED_EMAILS.includes((user.email || '').toLowerCase()));
+  loginGate().style.display = allowed ? 'none' : 'flex';
+  window.dispatchEvent(new CustomEvent('transport-auth-state', { detail: { allowed } }));
+});
+document.getElementById('sign-out-login').addEventListener('click', () => auth.signOut());
+completeEmailLinkSignIn(); {
         const allowed = !!(user && (user.email || '').toLowerCase() === ADMIN_EMAIL);
         loginGate().style.display = allowed ? 'none' : 'flex';
         window.dispatchEvent(new CustomEvent('transport-auth-state', { detail: { allowed } }));
