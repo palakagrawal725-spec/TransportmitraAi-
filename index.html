@@ -118,13 +118,7 @@ auth.onAuthStateChanged(user => {
   window.dispatchEvent(new CustomEvent('transport-auth-state', { detail: { allowed } }));
 });
 document.getElementById('sign-out-login').addEventListener('click', () => auth.signOut());
-completeEmailLinkSignIn(); {
-        const allowed = !!(user && (user.email || '').toLowerCase() === ADMIN_EMAIL);
-        loginGate().style.display = allowed ? 'none' : 'flex';
-        window.dispatchEvent(new CustomEvent('transport-auth-state', { detail: { allowed } }));
-      });
-      document.getElementById('sign-out-login').addEventListener('click', () => auth.signOut());
-      completeEmailLinkSignIn();
+completeEmailLinkSignIn();       
     </script>
 
     <header class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-blue-600 text-white shadow-lg sticky top-0 z-40 no-print">
