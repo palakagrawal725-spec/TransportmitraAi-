@@ -113,11 +113,24 @@ async function completeEmailLinkSignIn() {
 }
 
 auth.onAuthStateChanged(user => {
-  const allowed = !!(user && ALLOWED_EMAILS.includes((user.email || '').toLowerCase()));
+  const email = user && user.email
+    ? user.email.toLowerCase()
+    : '';
+
+  const allowed = !!user && ALLOWED_EMAILS.includes(email);
+
   loginGate().style.display = allowed ? 'none' : 'flex';
-  window.dispatchEvent(new CustomEvent('transport-auth-state', { detail: { allowed } }));
+
+  window.dispatchEvent(
+    new CustomEvent('transport-auth-state', {
+      detail: { allowed }
+    })
+  );
 });
-document.getElementById('sign-out-login').addEventListener('click', () => auth.signOut());
+
+document.getElementById('sign-out-login')
+  .addEventListener('click', () => auth.signOut());
+
 completeEmailLinkSignIn();       
     </script>
 
