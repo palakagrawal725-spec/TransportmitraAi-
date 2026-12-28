@@ -37,101 +37,160 @@
 
 
     <div id="login-gate" class="fixed inset-0 z-[100] bg-slate-950/90 flex items-center justify-center p-4">
-      <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
-        <div class="text-center"><div class="text-4xl mb-2">🚚</div><h2 class="text-2xl font-extrabold text-slate-900">Transport Mitra AI</h2><p class="text-sm text-slate-500 mt-1">पासवर्ड के बिना सुरक्षित लॉगिन</p></div>
-        <div id="login-message" class="text-sm text-slate-600" role="status">अपना अधिकृत Gmail दर्ज करें। आपके ईमेल पर सुरक्षित लॉगिन लिंक आएगा।</div>
-        <input id="login-email" type="email" autocomplete="email" placeholder="आपका Gmail address" class="w-full border rounded-xl px-4 py-3" />
-        <button id="send-login-link" class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl py-3">ईमेल पर Login Link भेजें</button>
-        <button id="sign-out-login" class="hidden w-full bg-slate-100 text-slate-700 rounded-xl py-2">Logout</button>
-        <p class="text-xs text-slate-500">लिंक उसी मोबाइल/ब्राउज़र में खोलें जहाँ से आपने लॉगिन शुरू किया था।</p>
-      </div>
+  <div class="bg-white rounded-2xl shadow-2xl w-full max-w-md p-6 space-y-4">
+    <div class="text-center">
+      <div class="text-4xl mb-2">🚚</div>
+      <h2 class="text-2xl font-extrabold text-slate-900">Transport Mitra AI</h2>
+      <p class="text-sm text-slate-500 mt-1">सुरक्षित Gmail और Password Login</p>
     </div>
-    <script>
-      const firebaseConfig = {
-        apiKey: "AIzaSyBhm1162yVwW31XrBnX9bWDpcgHljTvddE",
-        authDomain: "transport-mitra-online.firebaseapp.com",
-        databaseURL: "https://transport-mitra-online-default-rtdb.asia-southeast1.firebasedatabase.app",
-        projectId: "transport-mitra-online",
-        storageBucket: "transport-mitra-online.firebasestorage.app",
-        messagingSenderId: "426913051987",
-        appId: "1:426913051987:web:3f1e1f7f1b08316a461da6",
-        measurementId: "G-RLWKD2K1LR"
-      };
-      firebase.initializeApp(firebaseConfig);
-      const auth = firebase.auth();
-      const cloudRef = firebase.database().ref('transportMitra/companyData');
-      window.transportCloudRef = cloudRef;
-      const ALLOWED_EMAILS = [
+
+    <div id="login-message" class="text-sm text-slate-600" role="status">
+      अपना अधिकृत Gmail और Password दर्ज करें।
+    </div>
+
+    <input id="login-email" type="email" autocomplete="username"
+      placeholder="आपका Gmail address"
+      class="w-full border rounded-xl px-4 py-3" />
+
+    <input id="login-password" type="password" autocomplete="current-password"
+      placeholder="अपना Password दर्ज करें"
+      class="w-full border rounded-xl px-4 py-3" />
+
+    <button type="button" id="password-login-btn"
+      class="w-full bg-indigo-700 hover:bg-indigo-800 text-white font-bold rounded-xl py-3">
+      Login करें
+    </button>
+
+    <button type="button" id="reset-password-btn"
+      class="w-full bg-slate-100 text-indigo-700 font-semibold rounded-xl py-2">
+      Password भूल गए? Reset करें
+    </button>
+
+    <button type="button" id="sign-out-login"
+      class="hidden w-full bg-slate-100 text-slate-700 rounded-xl py-2">
+      Logout
+    </button>
+  </div>
+</div>
+
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyBhm1162yVwW31XrBnX9bWDpcGhljTvddE",
+  authDomain: "transport-mitra-online.firebaseapp.com",
+  databaseURL: "https://transport-mitra-online-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "transport-mitra-online",
+  storageBucket: "transport-mitra-online.firebasestorage.app",
+  messagingSenderId: "426913051987",
+  appId: "1:426913051987:web:3f1e1f7f1b08316a461da6",
+  measurementId: "G-RLWKD2K1LR"
+};
+
+firebase.initializeApp(firebaseConfig);
+
+const auth = firebase.auth();
+const cloudRef = firebase.database().ref('transportMitra/companyData');
+window.transportCloudRef = cloudRef;
+
+const ALLOWED_EMAILS = [
   "saurabhrgss1995@gmail.com",
   "piyushgupta20194@gmail.com",
   "shivagarg179@gmail.com"
 ];
 
-const loginGate = () => document.getElementById('login-gate');
-const loginMessage = (m) => {
-  document.getElementById('login-message').textContent = m;
-};
-const emailActionSettings = {
-  url: window.location.href.split('?')[0],
-  handleCodeInApp: true
-};
+const loginGate = document.getElementById('login-gate');
+const loginMessage = document.getElementById('login-message');
+const loginButton = document.getElementById('password-login-btn');
 
-document.getElementById('send-login-link').addEventListener('click', async () => {
+function showLoginMessage(message) {
+  loginMessage.textContent = message;
+}
+
+loginButton.addEventListener('click', async () => {
   const email = document.getElementById('login-email').value.trim().toLowerCase();
+  const password = document.getElementById('login-password').value;
+
   if (!ALLOWED_EMAILS.includes(email)) {
-    loginMessage('यह ईमेल अधिकृत नहीं है।');
+    showLoginMessage('यह Gmail अधिकृत नहीं है।');
     return;
   }
+
+  if (!password) {
+    showLoginMessage('कृपया Password दर्ज करें।');
+    return;
+  }
+
+  loginButton.disabled = true;
+  loginButton.textContent = 'Login हो रहा है...';
+  showLoginMessage('Firebase से संपर्क किया जा रहा है...');
+
   try {
-    await auth.sendSignInLinkToEmail(email, emailActionSettings);
-    localStorage.setItem('transportMitraEmailForSignIn', email);
-    loginMessage('लॉगिन लिंक भेज दिया गया है। Gmail Inbox और Spam देखें।');
-  } catch (e) {
-    loginMessage('लिंक नहीं भेजा जा सका: ' + (e.message || e.code));
+    const result = await auth.signInWithEmailAndPassword(email, password);
+
+    if (!ALLOWED_EMAILS.includes((result.user.email || '').toLowerCase())) {
+      await auth.signOut();
+      showLoginMessage('यह Gmail अधिकृत नहीं है।');
+    } else {
+      showLoginMessage('Login सफल!');
+    }
+  } catch (error) {
+    console.error('Password Login Error:', error.code, error.message);
+
+    const messages = {
+      'auth/wrong-password': 'Password गलत है।',
+      'auth/invalid-credential': 'Gmail या Password गलत है।',
+      'auth/user-not-found': 'यह Gmail Firebase में नहीं मिला।',
+      'auth/invalid-email': 'Gmail सही नहीं है।',
+      'auth/too-many-requests': 'बहुत बार कोशिश हुई है। कुछ देर बाद प्रयास करें।',
+      'auth/network-request-failed': 'Internet कनेक्शन जाँचें।',
+      'auth/user-disabled': 'यह अकाउंट बंद है।'
+    };
+
+    showLoginMessage(messages[error.code] || ('Login Error: ' + error.code + ' - ' + error.message));
+  } finally {
+    loginButton.disabled = false;
+    loginButton.textContent = 'Login करें';
   }
 });
 
-async function completeEmailLinkSignIn() {
-  if (!auth.isSignInWithEmailLink(window.location.href)) return;
-  let email = localStorage.getItem('transportMitraEmailForSignIn');
-  if (!email) email = window.prompt('वही Gmail दर्ज करें जिस पर लिंक आया है:');
-  if (!email) return;
-  try {
-    const result = await auth.signInWithEmailLink(
-      email.trim().toLowerCase(), window.location.href
-    );
-    localStorage.removeItem('transportMitraEmailForSignIn');
-    if (!ALLOWED_EMAILS.includes((result.user.email || '').toLowerCase())) {
-      await auth.signOut();
-      loginMessage('यह ईमेल अधिकृत नहीं है।');
-      return;
-    }
-    history.replaceState({}, document.title, window.location.pathname);
-  } catch (e) {
-    loginMessage('लॉगिन असफल: ' + (e.message || e.code));
+document.getElementById('reset-password-btn').addEventListener('click', async () => {
+  const email = document.getElementById('login-email').value.trim().toLowerCase();
+
+  if (!ALLOWED_EMAILS.includes(email)) {
+    showLoginMessage('पहले अपना अधिकृत Gmail दर्ज करें।');
+    return;
   }
-}
+
+  try {
+    await auth.sendPasswordResetEmail(email);
+    showLoginMessage('Password Reset लिंक भेज दी गई है। Gmail Inbox और Spam देखें।');
+  } catch (error) {
+    console.error('Password Reset Error:', error);
+    showLoginMessage('Reset Error: ' + error.code + ' - ' + error.message);
+  }
+});
 
 auth.onAuthStateChanged(user => {
-  const email = user && user.email
-    ? user.email.toLowerCase()
-    : '';
-
+  const email = user && user.email ? user.email.toLowerCase() : '';
   const allowed = !!user && ALLOWED_EMAILS.includes(email);
 
-  loginGate().style.display = allowed ? 'none' : 'flex';
+  loginGate.style.display = allowed ? 'none' : 'flex';
 
   window.dispatchEvent(
     new CustomEvent('transport-auth-state', {
       detail: { allowed }
     })
   );
+
+  if (user && !allowed) {
+    auth.signOut();
+    showLoginMessage('यह Gmail अधिकृत नहीं है।');
+  }
 });
 
-document.getElementById('sign-out-login')
-  .addEventListener('click', () => auth.signOut());
-
-completeEmailLinkSignIn();       
+document.getElementById('sign-out-login').addEventListener('click', () => {
+  auth.signOut();
+});
+</script>
     </script>
 
     <header class="bg-gradient-to-r from-indigo-800 via-indigo-700 to-blue-600 text-white shadow-lg sticky top-0 z-40 no-print">
